@@ -87,3 +87,20 @@ test('native request options are compatible and redirects never reach Groq',asyn
  const upstream=await run(async(url,init)=>{const req=new Request(url,init);assert.equal(req.redirect,'manual');if(url.includes('siteverify'))return f.fetcher(url,init);seen.push(url);return new Response(null,{status:307,headers:{Location:'https://other.invalid/'}});});
  assert.equal(upstream.reason,'upstream-unavailable');assert.equal(upstream.diagnostic,'provider-http-307');assert.equal(seen.length,2);assert.equal(seen[1],'https://api.groq.com/openai/v1/chat/completions');
 });
+
+test('Siteverify exposes only fixed diagnostics and never reserves quota on rejection',async()=>{
+ const f=fixture(),data={question:'What is a triangle?',lang:'en',consent:true,candidate:candidate.id,turnstile:'fixture'};
+ const run=async(body,status=200,env=f.env)=>handle(new Request('https://worker.example/v1/general',{method:'POST',headers:{Origin:ORIGIN,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify(data)}),env,{now,fetcher:async(url,init)=>{assert.ok(url.includes('siteverify'));assert.equal(JSON.parse(init.body).secret,'mock');return Response.json(body,{status});}}).then(async r=>({http:r.status,...await r.json()}));
+ const cases=[
+ [{success:false,'error-codes':['invalid-input-secret']},'turnstile-invalid-input-secret'],
+ [{success:false,'error-codes':['invalid-input-response']},'turnstile-invalid-input-response'],
+ [{success:false,'error-codes':['timeout-or-duplicate']},'turnstile-timeout-or-duplicate'],
+ [{success:false,'error-codes':['PRIVATE TOKEN']},'turnstile-rejected'],
+ [{success:true,hostname:'other.example',action:'oculus'},'turnstile-hostname-mismatch'],
+ [{success:true,hostname:'crowleycoofficial-ops.github.io',action:'other'},'turnstile-action-mismatch']
+ ];
+ for(const [body,diagnostic] of cases)assert.deepEqual(await run(body),{http:403,mode:'local',reason:'challenge',diagnostic});
+ assert.equal((await run({},500)).diagnostic,'turnstile-http-500');
+ assert.equal((await run({success:false,'error-codes':['invalid-input-secret']},200,{...f.env,TURNSTILE_SECRET:' mock\n'})).diagnostic,'turnstile-invalid-input-secret');
+ assert.deepEqual(f.log,[]);
+});
