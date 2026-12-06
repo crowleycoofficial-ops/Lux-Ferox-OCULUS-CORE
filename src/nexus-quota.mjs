@@ -30,20 +30,27 @@ export function trip(previous,id,now){
 }
 export class NexusQuota {
  constructor(ctx){this.ctx=ctx;}
+ async alarm(){
+  await this.ctx.storage.transaction(async tx=>{
+   const s=await tx.get('quota');
+   if(s&&s.day<Math.floor(Date.now()/DAY))await tx.delete('quota');
+   else if(s)await this.ctx.storage.setAlarm((s.day+1)*DAY);
+  });
+ }
  async fetch(request){
   const u=new URL(request.url);
   if(request.method!=='POST'||!['/reserve','/trip'].includes(u.pathname))return new Response(null,{status:404});
   const data=await request.json(),now=Date.now();
   if(u.pathname==='/trip'){
    if(!CANDIDATES.some(c=>c.id===data.id))return new Response(null,{status:400});
-   await this.ctx.storage.transaction(async tx=>{const s=await tx.get('quota');await tx.put('quota',trip(s,data.id,now));});
+   await this.ctx.storage.transaction(async tx=>{const s=await tx.get('quota');const next=trip(s,data.id,now);await tx.put('quota',next);await this.ctx.storage.setAlarm((next.day+1)*DAY);});
    return Response.json({ok:true});
   }
   const c=CANDIDATES.find(x=>x.id===data.id);
   if(!c||c.provider!==data.group)return new Response(null,{status:400});
   const result=await this.ctx.storage.transaction(async tx=>{
    const s=await tx.get('quota');const next=admit(s,data,now);
-   if(next.ok)await tx.put('quota',next.state);
+   if(next.ok){await tx.put('quota',next.state);await this.ctx.storage.setAlarm((next.state.day+1)*DAY);}
    return {ok:next.ok,reason:next.reason};
   });
   return Response.json(result);
