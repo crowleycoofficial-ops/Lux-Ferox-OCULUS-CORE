@@ -9,16 +9,36 @@ function prepareIndex(index){
  if(compiled.has(index))return compiled.get(index);
  const rows=Object.values(index).filter(s=>s&&s.public===true).map(s=>({s,title:set(s.title+' '+(s.topic??'')),body:set(s.excerpt)}));
  const df=new Map();for(const r of rows)for(const t of new Set([...r.title,...r.body]))df.set(t,(df.get(t)||0)+1);
- const result={rows,df};if(Object.isFrozen(index))compiled.set(index,result);return result;
+ const postings=new Map(), byId=new Map(), byNote=new Map();
+ for(const r of rows){
+  byId.set(r.s.id,r);
+  const note=r.s.id.match(/^lf-not-\d{3}/)?.[0];
+  if(note){if(!byNote.has(note))byNote.set(note,[]);byNote.get(note).push(r);}
+  for(const t of new Set([...r.title,...r.body])){
+   if(!postings.has(t))postings.set(t,[]);
+   postings.get(t).push(r);
+  }
+ }
+ const result={rows,df,postings,byId,byNote,publicIdCache:new Map()};if(Object.isFrozen(index))compiled.set(index,result);return result;
 }
 export function retrieve(question,index,lang,{hints=[]}={}){
  if(typeof question!=='string'||question.length>1200||!index||!['fr','en'].includes(lang))return [];
  const q=[...set(question)].slice(0,40);
  if(!q.length)return [];
- const {rows,df}=prepareIndex(index), N=rows.length;
+ const {rows,df,postings,byId,byNote,publicIdCache}=prepareIndex(index), N=rows.length;
  const explicit=question.toLowerCase().match(/\blf-not-\d{3}(?:-\d+)?\b/g)??[];
+ // Cache only exact known public IDs; never arbitrary questions, history or drafts.
+ const exactKey=!hints.length&&/^lf-not-\d{3}(?:-\d+)?$/i.test(question.trim())?question.trim().toLowerCase():null;
+ const cacheKey=exactKey&&(byId.has(exactKey)||byNote.has(exactKey))?lang+':'+exactKey:null;
+ if(cacheKey&&publicIdCache.has(cacheKey))return [...publicIdCache.get(cacheKey)];
+ const candidates=new Set();
+ for(const t of q)for(const r of postings.get(t)??[])candidates.add(r);
+ for(const id of explicit){
+  if(byId.has(id))candidates.add(byId.get(id));
+  for(const r of byNote.get(id)??[])candidates.add(r);
+ }
  const ranked=[];
- for(const r of rows){
+ for(const r of candidates){
   const exact=explicit.some(x=>r.s.id===x||r.s.id.startsWith(x+'-'));
   const hits=q.filter(t=>r.title.has(t)||r.body.has(t));
   if(!exact&&(hits.length<Math.min(2,q.length)||hits.length/q.length<0.24))continue;
@@ -36,6 +56,7 @@ export function retrieve(question,index,lang,{hints=[]}={}){
   if(n>=3||total+s.excerpt.length+(s.limits?.length??0)>2600)continue;
   out.push(s);byDocument.set(doc,n+1);total+=s.excerpt.length+(s.limits?.length??0);
  }
+ if(cacheKey&&publicIdCache.size<384)publicIdCache.set(cacheKey,Object.freeze([...out]));
  return out;
 }
 const normalize=s=>String(s).normalize('NFC').replace(/\s+/gu,' ').trim();

@@ -21,3 +21,5 @@ jobs:
         run: |
           npm run benchmark --silent > intellectus-baseline.json
           node -e "console.log(JSON.stringify(require('./intellectus-baseline.json').summary))"
+      - name: Compare frozen retrieval and context efficiency
+        run: npm run benchmark:efficiencia

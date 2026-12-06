@@ -1,6 +1,6 @@
 {
   "name": "lux-ferox-oculus-core",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -8,6 +8,7 @@
   },
   "scripts": {
     "test": "node --test",
-    "benchmark": "node benchmarks/run.mjs"
+    "benchmark": "node benchmarks/run.mjs",
+    "benchmark:efficiencia": "node benchmarks/efficiencia.mjs"
   }
 }
