@@ -1,0 +1,33 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {blobHash} from '../benchmarks/intellectus.mjs';
+import snapshot from '../src/sapientia-snapshot.mjs';
+import {corpusFor,CORPUS_INFO} from '../src/nexus-corpus.mjs';
+import {retrieve,referenceAudit} from '../src/sapientia.mjs';
+import {createSession} from '../src/sapientia-session.mjs';
+import {calculate} from '../src/scientia.mjs';
+import {prepare} from '../src/contract.mjs';
+import {handle,ORIGIN} from '../src/nexus.mjs';
+test('exact frozen snapshot blob',()=>assert.equal(blobHash(readFileSync(new URL('../src/sapientia-snapshot.mjs',import.meta.url))),'e37c51c0c3b3f9f146fdd0755ed7f5b6acb28457'));
+test('132 passages 44 original notes, two language projections',()=>{assert.equal(snapshot.records.length,132);assert.equal(new Set(snapshot.records.map(x=>x.document)).size,44);for(const l of ['fr','en']){const c=corpusFor(l);assert.equal(Object.keys(c).length,132);for(const r of snapshot.records){assert.equal(c[r.id].excerpt,r.text[l]);assert.equal(c[r.id].limits,r.limits[l]);assert.equal(c[r.id].status,'editorial-synthesis');assert.equal(c[r.id].url,'https://crowleycoofficial-ops.github.io/'+l+'/'+r.route+'/#'+r.anchor);}}});
+test('source pin and no imported external bodies',()=>{assert.equal(CORPUS_INFO.source.blob,'08a2077d0b311486130416940662efd58ffb1af3');assert.ok(snapshot.records.every(x=>x.document.startsWith('LF-NOT-')&&x.route.startsWith('notes/')&&x.status==='editorial-synthesis'));});
+test('explicit note identifiers resolve bilingual excerpts',()=>{for(const l of ['fr','en'])assert.ok(retrieve('LF-NOT-013',corpusFor(l),l).some(x=>x.id==='lf-not-013-2'));});
+test('French and English metrology retrieval',()=>{assert.ok(retrieve('budget incertitude thermometrie',corpusFor('fr'),'fr').some(x=>x.id.startsWith('lf-not-013-')||x.id.startsWith('lf-not-045-')));assert.ok(retrieve('measurement uncertainty covariance',corpusFor('en'),'en').some(x=>x.id.startsWith('lf-not-045-')));});
+test('out of scope and fake hints abstain',()=>assert.deepEqual(retrieve('zxqv quuxxy nonexistent',corpusFor('en'),'en',{hints:['lf-not-013-2']}),[]));
+test('retrieval bounded and deterministic',()=>{const c=corpusFor('fr'),q='incertitude mesure calcul';const a=retrieve(q,c,'fr');assert.deepEqual(a,retrieve(q,c,'fr'));assert.ok(a.length<=6&&a.reduce((n,x)=>n+x.excerpt.length+x.limits.length,0)<=2600);});
+test('limitations carried through contract',()=>{const s=corpusFor('fr')['lf-not-013-2'];const p=prepare({question:'incertitude',lang:'fr',consent:true,local:{state:'documentary'},evidence:[s]});assert.equal(p.mode,'candidate');assert.equal(p.sources[0].limits,s.limits);});
+test('citation audit never promotes semantic verification',()=>{const s=corpusFor('en')['lf-not-013-2'];const a=referenceAudit({claims:[{text:'Invented outcome',citations:[s.id]},{text:s.excerpt,citations:[s.id]}]},[s]);assert.equal(a.semanticVerification,false);assert.equal(a.claims[0].verbatim,false);assert.equal(a.claims[1].verbatim,true);});
+test('session bounded, source recall only, unknown clears and reset',()=>{const s=createSession();for(let i=0;i<20;i++)s.remember({question:'q',supported:true,sourceIds:['lf-not-013-2','fake']});assert.equal(s.count(),12);assert.deepEqual(s.recall('sources?'),['lf-not-013-2']);assert.deepEqual(s.recall('what is the weather?'),[]);s.remember({question:'unknown'});assert.deepEqual(s.recall('sources?'),[]);s.reset();assert.equal(s.count(),0);});
+test('educational calculations and bounds',()=>{assert.equal(calculate('mean',[8,11,14]).result,11);assert.equal(calculate('median',[1,3,100]).result,3);assert.equal(calculate('sum',[13,17]).result,30);assert.equal(calculate('population-variance',[2,4]).result,1);assert.ok(Math.abs(calculate('independent-uncertainty',[0.3,0.4]).result-0.5)<1e-12);assert.throws(()=>calculate('eval',[1]));assert.throws(()=>calculate('mean',[Infinity]));assert.throws(()=>calculate('independent-uncertainty',[-1]));});
+test('default production endpoint remains disabled even with corpus',async()=>{const r=await handle(new Request('https://worker.example/v1/draft',{method:'POST',headers:{Origin:ORIGIN,'Content-Type':'application/json'},body:'{}'}),{}, {fetcher:()=>{throw Error('network forbidden');}});assert.equal((await r.json()).reason,'disabled');});
+
+test('real pinned corpus reaches mocked provider with limitations, no client excerpts',async()=>{
+ const candidate='groq-gpt-oss', model='openai/gpt-oss-120b', now=Date.parse('2026-12-06T15:00:00Z');
+ const sourceId='lf-not-013-2', calls=[];
+ const policy={enabled:true,freeOnly:true,noPaidFallback:true,billingVerified:true,publicUseApproved:true,privacyApproved:true,noPaymentMethod:true,checkedAt:new Date(now).toISOString()};
+ const env={NEXUS_ENABLED:'true',WORKERS_FREE_CONFIRMED:'true',NEXUS_POLICY:JSON.stringify({[candidate]:policy}),GROQ_API_KEY:'mock',CLIENT_HMAC:'x'.repeat(32),TURNSTILE_SECRET:'mock',QUOTA:{idFromName:x=>x,get:()=>({fetch:async(url)=>{calls.push(url);return Response.json({ok:true});}})}};
+ const req=new Request('https://worker.example/v1/draft',{method:'POST',headers:{Origin:ORIGIN,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify({question:'LF-NOT-013',lang:'fr',consent:true,candidate,turnstile:'fixture'})});
+ const fetcher=async(url,init)=>{calls.push(url);if(url.includes('siteverify'))return Response.json({success:true,hostname:'crowleycoofficial-ops.github.io',action:'oculus'});const p=JSON.parse(init.body);const evidence=JSON.parse(p.messages[1].content).evidence;const s=evidence.find(e=>e.id===sourceId);assert.ok(s);assert.equal(s.excerpt,corpusFor('fr')[sourceId].excerpt);assert.equal(s.limits,corpusFor('fr')[sourceId].limits);assert.equal(s.status,'editorial-synthesis');return Response.json({model,choices:[{finish_reason:'stop',message:{content:JSON.stringify({claims:[{text:'Exemple pédagogique.',citations:[sourceId]}]})}}]});};
+ const res=await handle(req,env,{fetcher,now});const data=await res.json();assert.equal(data.mode,'draft');assert.equal(data.displayAsVerified,false);assert.equal(data.audit.semanticVerification,false);assert.ok(data.sources.some(x=>x.id===sourceId&&x.limits));assert.equal(calls.length,3);
+});

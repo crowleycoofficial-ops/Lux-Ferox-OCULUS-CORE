@@ -11,7 +11,7 @@ export function prepare({question, lang, consent, local, evidence=[]}={}) {
   let sum=0; const ids=new Set(); const sources=[];
   for(const s of evidence){
     if (!s || !clean(s.id,100) || !/^[a-zA-Z0-9._:-]+$/.test(s.id) || ids.has(s.id) || !clean(s.excerpt,LIMITS.excerpt) || !clean(s.title,200) || s.public!==true || !clean(s.url,512)) return {mode:'local',reason:'invalid-evidence'};
-    try {const u=new URL(s.url,allowedOrigin); if(u.origin!==allowedOrigin || u.username || u.password || !['/fr/','/en/'].some(p=>u.pathname.startsWith(p))) return {mode:'local',reason:'invalid-source'}; sources.push({id:s.id,title:s.title,excerpt:s.excerpt,url:u.href});} catch {return {mode:'local',reason:'invalid-source'};}
+    try {const u=new URL(s.url,allowedOrigin); if(u.origin!==allowedOrigin || u.username || u.password || !['/fr/','/en/'].some(p=>u.pathname.startsWith(p))) return {mode:'local',reason:'invalid-source'}; sources.push({id:s.id,title:s.title,excerpt:s.excerpt,url:u.href,...(clean(s.limits,700)&&clean(s.status,100)?{limits:s.limits,status:s.status,version:typeof s.version==='string'?s.version:undefined}:{})});} catch {return {mode:'local',reason:'invalid-source'};}
     ids.add(s.id);sum+=s.excerpt.length;
   }
   if(sum>LIMITS.totalEvidence) return {mode:'local',reason:'context-too-large'};
