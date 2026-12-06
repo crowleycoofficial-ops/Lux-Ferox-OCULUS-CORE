@@ -1,0 +1,41 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {handle,ORIGIN,endpoint,payload} from '../src/nexus.mjs';
+import {reservation,admit,trip,DAY,MIN,NexusQuota} from '../src/nexus-quota.mjs';
+import {CANDIDATES} from '../src/providers.mjs';
+const now=Date.parse('2026-12-06T15:00:00Z'), candidate=CANDIDATES[0], client='a'.repeat(64);
+const corpus={p1:{id:'p1',title:'Optics',excerpt:'Diffraction limits resolution.',url:'/en/research/',public:true}};
+const policy={enabled:true,freeOnly:true,noPaidFallback:true,billingVerified:true,publicUseApproved:true,privacyApproved:true,noPaymentMethod:true,checkedAt:new Date(now).toISOString()};
+let calls;
+const base={question:'What is diffraction?',lang:'en',consent:true,candidate:candidate.id,evidenceIds:['p1'],turnstile:'fixture'};
+const request=(data=base,headers={},method='POST')=>new Request('https://worker.example/v1/draft',{method,headers:{Origin:ORIGIN,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1',...headers},...(method==='POST'?{body:JSON.stringify(data)}:{})});
+function fixture(overrides={}){
+ const log=[];let upstream={model:candidate.model,choices:[{finish_reason:'stop',message:{content:JSON.stringify({claims:[{text:'Diffraction limits resolution.',citations:['p1']}]})}}]};
+ const env={NEXUS_ENABLED:'true',WORKERS_FREE_CONFIRMED:'true',NEXUS_POLICY:JSON.stringify({[candidate.id]:policy}),GROQ_API_KEY:'mock',CLIENT_HMAC:'x'.repeat(32),TURNSTILE_SECRET:'mock',QUOTA:{idFromName:x=>x,get:()=>({fetch:async(url)=>{log.push(url);return Response.json({ok:true});}})},...overrides};
+ const fetcher=async(url,init)=>{log.push(url);if(url.includes('siteverify'))return Response.json({success:true,hostname:'crowleycoofficial-ops.github.io',action:'oculus'});return Response.json(upstream);};
+ return {env,log,fetcher,setUpstream:x=>{upstream=x;},run:async(data=base,headers={})=>(await handle(request(data,headers),env,{fetcher,corpus,now})).json()};
+}
+test('default disabled, no network',async()=>{const f=fixture({NEXUS_ENABLED:'false'});assert.equal((await f.run()).reason,'disabled');assert.deepEqual(f.log,[]);});
+test('wrong origin denied',async()=>{const f=fixture();assert.equal((await f.run(base,{Origin:'https://other.example'})).reason,'origin');assert.deepEqual(f.log,[]);});
+test('preflight only allowed origin',async()=>{const f=fixture();const r=await handle(request(base,{},'OPTIONS'),f.env,{fetcher:f.fetcher,now});assert.equal(r.status,204);assert.equal(r.headers.get('Access-Control-Allow-Origin'),ORIGIN);});
+test('missing consent denies',async()=>{const f=fixture();assert.equal((await f.run({...base,consent:false})).reason,'consent-or-model');assert.deepEqual(f.log,[]);});
+test('no browser evidence or provider URL',async()=>{const f=fixture();assert.equal((await f.run({...base,evidence:[corpus.p1]})).reason,'invalid-request');assert.equal((await f.run({...base,url:'https://other.example'})).reason,'invalid-request');assert.deepEqual(f.log,[]);});
+test('unknown corpus ID denied',async()=>{const f=fixture();assert.equal((await f.run({...base,evidenceIds:['constructor']})).reason,'unknown-evidence');assert.deepEqual(f.log,[]);});
+test('unverified billing denied',async()=>{const f=fixture({NEXUS_POLICY:JSON.stringify({[candidate.id]:{...policy,billingVerified:false}})});assert.equal((await f.run()).reason,'provider-disabled');assert.deepEqual(f.log,[]);});
+test('stale operator attestation denied',async()=>{const f=fixture({NEXUS_POLICY:JSON.stringify({[candidate.id]:{...policy,checkedAt:'2026-12-01'}})});assert.equal((await f.run()).reason,'provider-disabled');});
+test('empty default corpus denies',async()=>{const f=fixture();const r=await handle(request(),f.env,{fetcher:f.fetcher,now});assert.equal((await r.json()).reason,'unknown-evidence');assert.deepEqual(f.log,[]);});
+test('success is explicitly unverified and quota reserved first',async()=>{const f=fixture();const r=await f.run();assert.equal(r.mode,'draft');assert.equal(r.displayAsVerified,false);assert.deepEqual(f.log,['https://challenges.cloudflare.com/turnstile/v0/siteverify','https://internal/reserve','https://api.groq.com/openai/v1/chat/completions']);});
+test('substituted model fails closed, trips breaker',async()=>{const f=fixture();f.setUpstream({model:'other',choices:[{finish_reason:'stop',message:{content:'{}'}}]});assert.equal((await f.run()).reason,'upstream-unavailable');assert.equal(f.log.at(-1),'https://internal/trip');});
+test('invented citations fail closed',async()=>{const f=fixture();f.setUpstream({model:candidate.model,choices:[{finish_reason:'stop',message:{content:'{"claims":[{"text":"x","citations":["fake"]}]}'}}]});assert.equal((await f.run()).reason,'upstream-unavailable');});
+test('model abstention stays local',async()=>{const f=fixture();f.setUpstream({model:candidate.model,choices:[{finish_reason:'stop',message:{content:'{"claims":[]}'}}]});assert.equal((await f.run()).reason,'abstention');assert.equal(f.log.length,3);});
+test('challenge hostname checked',async()=>{const f=fixture();const r=await handle(request(),f.env,{corpus,now,fetcher:async()=>Response.json({success:true,hostname:'evil.example',action:'oculus'})});assert.equal((await r.json()).reason,'challenge');assert.deepEqual(f.log,[]);});
+test('quota denial prevents upstream',async()=>{const f=fixture({QUOTA:{idFromName:x=>x,get:()=>({fetch:async()=>Response.json({ok:false})})}});assert.equal((await f.run()).reason,'quota');assert.equal(f.log.length,1);});
+test('bounded request body',async()=>{const f=fixture();assert.equal((await f.run({...base,question:'x'.repeat(9000)})).mode,'local');assert.deepEqual(f.log,[]);});
+test('OpenRouter only free named model and provider, zero ceiling',()=>{const c=CANDIDATES.at(-1);assert.equal(endpoint(c,{OPENROUTER_API_KEY:'k'},{}),null);const p=payload(c,{lang:'en',question:'x',sources:[]},{only:['approved']});assert.equal(p.provider.allow_fallbacks,false);assert.deepEqual(p.provider.max_price,{prompt:0,completion:0});assert.ok(c.model.endsWith(':free'));});
+test('quota reserve bounds payload and shares Cloudflare group',()=>{assert.equal(reservation('cf-llama',[]).group,'cloudflare');assert.equal(reservation('cf-gpt-oss',[]).group,'cloudflare');assert.throws(()=>reservation(candidate.id,[{content:'x'.repeat(7000)}]));});
+test('per-client minute and daily budget',()=>{let s;for(let i=0;i<3;i++){const a=admit(s,{id:candidate.id,group:'groq',units:100,client},now);assert.equal(a.ok,true);s=a.state;}assert.equal(admit(s,{id:candidate.id,group:'groq',units:100,client},now).ok,false);assert.equal(admit(s,{id:candidate.id,group:'groq',units:100,client},now+MIN).ok,true);});
+test('Cloudflare models share reserved neurons',()=>{let a=admit(null,{id:'cf-gpt-oss',group:'cloudflare',units:1900,client},now);assert.equal(a.ok,true);assert.equal(admit(a.state,{id:'cf-llama',group:'cloudflare',units:200,client},now).ok,false);});
+test('breaker expires and midnight resets',()=>{const s=trip(null,candidate.id,now),r={id:candidate.id,group:'groq',units:100,client};assert.equal(admit(s,r,now).reason,'circuit-open');assert.equal(admit(s,r,now+120001).ok,true);assert.equal(admit(s,r,now+DAY).ok,true);});
+test('Durable Object internal serialized reservations',async()=>{let state,queue=Promise.resolve();const storage={setAlarm:async()=>{},transaction:fn=>{const result=queue.then(()=>fn({get:async()=>state,put:async(k,v)=>{state=v;}}));queue=result.catch(()=>{});return result;}};const q=new NexusQuota({storage});const data={id:candidate.id,group:'groq',units:2000,client};const results=await Promise.all(Array.from({length:5},()=>q.fetch(new Request('https://internal/reserve',{method:'POST',body:JSON.stringify(data)})).then(x=>x.json())));assert.equal(results.filter(x=>x.ok).length,3);});
+
+test('daily alarm purges expired pseudonyms but preserves current quota',async()=>{let state={day:Math.floor(Date.now()/DAY)-1},alarm;const storage={setAlarm:async(v)=>{alarm=v;},transaction:fn=>fn({get:async()=>state,delete:async()=>{state=undefined;}})};const q=new NexusQuota({storage});await q.alarm();assert.equal(state,undefined);state={day:Math.floor(Date.now()/DAY)};await q.alarm();assert.ok(state);assert.equal(alarm,(state.day+1)*DAY);});
