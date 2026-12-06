@@ -54,10 +54,11 @@ async function verifyToken(token,env,fetcher){
  const result=await readJson(res,8192);
  return result.success===true&&result.hostname==='crowleycoofficial-ops.github.io'&&result.action==='oculus';
 }
+export function runtimeReady(env){return !!(env.QUOTA&&typeof env.QUOTA.idFromName==='function'&&typeof env.QUOTA.get==='function'&&typeof env.CLIENT_HMAC==='string'&&/^[a-f0-9]{64}$/i.test(env.CLIENT_HMAC)&&typeof env.TURNSTILE_SECRET==='string'&&env.TURNSTILE_SECRET.length>0);}
 export async function handle(request,env,{fetcher=fetch,corpus=null,now=Date.now()}={}){
  const origin=request.headers.get('Origin')===ORIGIN;
  const path=new URL(request.url).pathname;
- if(path==='/health'&&request.method==='GET')return json({service:'oculus-nexus',version:'0.5.0',remoteConfigured:env.NEXUS_ENABLED==='true'&&env.WORKERS_FREE_CONFIRMED==='true',availability:'configuration-only',candidates:publicAvailability(env,CANDIDATES.filter(c=>!RETIRED.includes(c.id)),config,endpoint,now)},200,origin);
+ if(path==='/health'&&request.method==='GET')return json({service:'oculus-nexus',version:'0.6.0',remoteConfigured:env.NEXUS_ENABLED==='true'&&env.WORKERS_FREE_CONFIRMED==='true',availability:'configuration-only',candidates:publicAvailability(env,CANDIDATES.filter(c=>!RETIRED.includes(c.id)),config,endpoint,now),gatewayReady:runtimeReady(env)},200,origin);
  if(!origin)return json({mode:'local',reason:'origin'},403);
  if(path!=='/v1/draft')return local('not-found',404);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin','Cache-Control':'no-store'}});
