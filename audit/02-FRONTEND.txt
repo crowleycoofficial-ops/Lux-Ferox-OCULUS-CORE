@@ -1,0 +1,1391 @@
+OCULUS — DOSSIER SOURCE 2/3 : SITE
+Snapshot public immuable : e19e25eb5e7253c0ba4055406973bb3221b469de
+Sources intégrales, non modifiées. Les lignes commencent après chaque séparateur.
+
+======================================================================
+oculus-remote.js
+https://github.com/crowleycoofficial-ops/crowleycoofficial-ops.github.io/blob/e19e25eb5e7253c0ba4055406973bb3221b469de/oculus-remote.js
+======================================================================
+/* PERFECTIO — opt-in, local-first experimental synthesis. Public values only. */
+(function(root){
+'use strict';
+const WORKER='https://lux-ferox-oculus-core.crowleycoofficial.workers.dev';
+const SITE_KEY='0x4AAAAAAGjB3C_M5yEM1Mhe';
+const SITE='https://crowleycoofficial-ops.github.io';
+const CANDIDATE='groq-gpt-oss';
+const approved=Object.freeze({"lf-not-009-1":{"path":"notes/entropie-information/#part-1","version":"1.0"},"lf-not-009-2":{"path":"notes/entropie-information/#part-2","version":"1.0"},"lf-not-009-3":{"path":"notes/entropie-information/#part-3","version":"1.0"},"lf-not-013-1":{"path":"notes/metrologie-incertitudes/#part-1","version":"1.0"},"lf-not-013-2":{"path":"notes/metrologie-incertitudes/#part-2","version":"1.0"},"lf-not-013-3":{"path":"notes/metrologie-incertitudes/#part-3","version":"1.0"},"lf-not-014-1":{"path":"notes/echantillonnage-repliement/#part-1","version":"1.0"},"lf-not-014-2":{"path":"notes/echantillonnage-repliement/#part-2","version":"1.0"},"lf-not-014-3":{"path":"notes/echantillonnage-repliement/#part-3","version":"1.0"},"lf-not-017-1":{"path":"notes/vecteurs-tests-reproductibilite/#part-1","version":"1.0"},"lf-not-017-2":{"path":"notes/vecteurs-tests-reproductibilite/#part-2","version":"1.0"},"lf-not-017-3":{"path":"notes/vecteurs-tests-reproductibilite/#part-3","version":"1.0"},"lf-not-018-1":{"path":"notes/verification-formelle-distribuee/#part-1","version":"1.0"},"lf-not-018-2":{"path":"notes/verification-formelle-distribuee/#part-2","version":"1.0"},"lf-not-018-3":{"path":"notes/verification-formelle-distribuee/#part-3","version":"1.0"},"lf-not-019-1":{"path":"notes/archives-analyse-quantitative/#part-1","version":"1.0"},"lf-not-019-2":{"path":"notes/archives-analyse-quantitative/#part-2","version":"1.0"},"lf-not-019-3":{"path":"notes/archives-analyse-quantitative/#part-3","version":"1.0"},"lf-not-020-1":{"path":"notes/chronologies-graphes-institutionnels/#part-1","version":"1.0"},"lf-not-020-2":{"path":"notes/chronologies-graphes-institutionnels/#part-2","version":"1.0"},"lf-not-020-3":{"path":"notes/chronologies-graphes-institutionnels/#part-3","version":"1.0"},"lf-not-021-1":{"path":"notes/optique-resolution-instrumentale/#part-1","version":"1.0"},"lf-not-021-2":{"path":"notes/optique-resolution-instrumentale/#part-2","version":"1.0"},"lf-not-021-3":{"path":"notes/optique-resolution-instrumentale/#part-3","version":"1.0"},"lf-not-022-1":{"path":"notes/statistiques-hypotheses-refutabilite/#part-1","version":"1.0"},"lf-not-022-2":{"path":"notes/statistiques-hypotheses-refutabilite/#part-2","version":"1.0"},"lf-not-022-3":{"path":"notes/statistiques-hypotheses-refutabilite/#part-3","version":"1.0"},"lf-not-023-1":{"path":"notes/microscopie-conservation/#part-1","version":"1.0"},"lf-not-023-2":{"path":"notes/microscopie-conservation/#part-2","version":"1.0"},"lf-not-023-3":{"path":"notes/microscopie-conservation/#part-3","version":"1.0"},"lf-not-024-1":{"path":"notes/viscoelasticite-vieillissement/#part-1","version":"1.0"},"lf-not-024-2":{"path":"notes/viscoelasticite-vieillissement/#part-2","version":"1.0"},"lf-not-024-3":{"path":"notes/viscoelasticite-vieillissement/#part-3","version":"1.0"},"lf-not-025-1":{"path":"notes/thermodynamique-information-landauer/#part-1","version":"1.0"},"lf-not-025-2":{"path":"notes/thermodynamique-information-landauer/#part-2","version":"1.0"},"lf-not-025-3":{"path":"notes/thermodynamique-information-landauer/#part-3","version":"1.0"},"lf-not-026-1":{"path":"notes/complexite-energie-calcul/#part-1","version":"1.0"},"lf-not-026-2":{"path":"notes/complexite-energie-calcul/#part-2","version":"1.0"},"lf-not-026-3":{"path":"notes/complexite-energie-calcul/#part-3","version":"1.0"},"lf-not-028-1":{"path":"notes/economie-recherche-industrie/#part-1","version":"1.0"},"lf-not-028-2":{"path":"notes/economie-recherche-industrie/#part-2","version":"1.0"},"lf-not-028-3":{"path":"notes/economie-recherche-industrie/#part-3","version":"1.0"},"lf-not-033-1":{"path":"notes/graphes-systemes-distribues/#part-1","version":"1.0"},"lf-not-033-2":{"path":"notes/graphes-systemes-distribues/#part-2","version":"1.0"},"lf-not-033-3":{"path":"notes/graphes-systemes-distribues/#part-3","version":"1.0"},"lf-not-034-1":{"path":"notes/automates-cellulaires-dynamique/#part-1","version":"1.0"},"lf-not-034-2":{"path":"notes/automates-cellulaires-dynamique/#part-2","version":"1.0"},"lf-not-034-3":{"path":"notes/automates-cellulaires-dynamique/#part-3","version":"1.0"},"lf-not-035-1":{"path":"notes/diffusion-technologique-logistique/#part-1","version":"1.0"},"lf-not-035-2":{"path":"notes/diffusion-technologique-logistique/#part-2","version":"1.0"},"lf-not-035-3":{"path":"notes/diffusion-technologique-logistique/#part-3","version":"1.0"},"lf-not-037-1":{"path":"notes/simulation-optique-refraction/#part-1","version":"1.0"},"lf-not-037-2":{"path":"notes/simulation-optique-refraction/#part-2","version":"1.0"},"lf-not-037-3":{"path":"notes/simulation-optique-refraction/#part-3","version":"1.0"},"lf-not-038-1":{"path":"notes/donnees-synthetiques-validation/#part-1","version":"1.0"},"lf-not-038-2":{"path":"notes/donnees-synthetiques-validation/#part-2","version":"1.0"},"lf-not-038-3":{"path":"notes/donnees-synthetiques-validation/#part-3","version":"1.0"},"lf-not-040-1":{"path":"notes/patrimoine-numerisation-3d/#part-1","version":"1.0"},"lf-not-040-2":{"path":"notes/patrimoine-numerisation-3d/#part-2","version":"1.0"},"lf-not-040-3":{"path":"notes/patrimoine-numerisation-3d/#part-3","version":"1.0"},"lf-not-041-1":{"path":"notes/banc-essai-integrite/#part-1","version":"1.0"},"lf-not-041-2":{"path":"notes/banc-essai-integrite/#part-2","version":"1.0"},"lf-not-041-3":{"path":"notes/banc-essai-integrite/#part-3","version":"1.0"},"lf-not-042-1":{"path":"notes/artefacts-reproductibles/#part-1","version":"1.0"},"lf-not-042-2":{"path":"notes/artefacts-reproductibles/#part-2","version":"1.0"},"lf-not-042-3":{"path":"notes/artefacts-reproductibles/#part-3","version":"1.0"},"lf-not-043-1":{"path":"notes/bibliometrie-distributions/#part-1","version":"1.0"},"lf-not-043-2":{"path":"notes/bibliometrie-distributions/#part-2","version":"1.0"},"lf-not-043-3":{"path":"notes/bibliometrie-distributions/#part-3","version":"1.0"},"lf-not-044-1":{"path":"notes/scientometrie-identifiants/#part-1","version":"1.0"},"lf-not-044-2":{"path":"notes/scientometrie-identifiants/#part-2","version":"1.0"},"lf-not-044-3":{"path":"notes/scientometrie-identifiants/#part-3","version":"1.0"},"lf-not-045-1":{"path":"notes/incertitude-covariance/#part-1","version":"1.0"},"lf-not-045-2":{"path":"notes/incertitude-covariance/#part-2","version":"1.0"},"lf-not-045-3":{"path":"notes/incertitude-covariance/#part-3","version":"1.0"},"lf-not-046-1":{"path":"notes/residus-comparaison-modeles/#part-1","version":"1.0"},"lf-not-046-2":{"path":"notes/residus-comparaison-modeles/#part-2","version":"1.0"},"lf-not-046-3":{"path":"notes/residus-comparaison-modeles/#part-3","version":"1.0"},"lf-not-047-1":{"path":"notes/metrologie-patrimoniale-echelle/#part-1","version":"1.0"},"lf-not-047-2":{"path":"notes/metrologie-patrimoniale-echelle/#part-2","version":"1.0"},"lf-not-047-3":{"path":"notes/metrologie-patrimoniale-echelle/#part-3","version":"1.0"},"lf-not-048-1":{"path":"notes/jumeaux-numeriques-conservation/#part-1","version":"1.0"},"lf-not-048-2":{"path":"notes/jumeaux-numeriques-conservation/#part-2","version":"1.0"},"lf-not-048-3":{"path":"notes/jumeaux-numeriques-conservation/#part-3","version":"1.0"},"lf-not-049-1":{"path":"notes/profilage-comptage-operations/#part-1","version":"1.0"},"lf-not-049-2":{"path":"notes/profilage-comptage-operations/#part-2","version":"1.0"},"lf-not-049-3":{"path":"notes/profilage-comptage-operations/#part-3","version":"1.0"},"lf-not-050-1":{"path":"notes/validation-arithmetique-exacte/#part-1","version":"1.0"},"lf-not-050-2":{"path":"notes/validation-arithmetique-exacte/#part-2","version":"1.0"},"lf-not-050-3":{"path":"notes/validation-arithmetique-exacte/#part-3","version":"1.0"},"lf-not-051-1":{"path":"notes/series-temporelles-publications/#part-1","version":"1.0"},"lf-not-051-2":{"path":"notes/series-temporelles-publications/#part-2","version":"1.0"},"lf-not-051-3":{"path":"notes/series-temporelles-publications/#part-3","version":"1.0"},"lf-not-052-1":{"path":"notes/flux-citations-documentaires/#part-1","version":"1.0"},"lf-not-052-2":{"path":"notes/flux-citations-documentaires/#part-2","version":"1.0"},"lf-not-052-3":{"path":"notes/flux-citations-documentaires/#part-3","version":"1.0"},"lf-not-053-1":{"path":"notes/spectre-discret-son-synthetique/#part-1","version":"1.0"},"lf-not-053-2":{"path":"notes/spectre-discret-son-synthetique/#part-2","version":"1.0"},"lf-not-053-3":{"path":"notes/spectre-discret-son-synthetique/#part-3","version":"1.0"},"lf-not-054-1":{"path":"notes/parseval-validation-spectrale/#part-1","version":"1.0"},"lf-not-054-2":{"path":"notes/parseval-validation-spectrale/#part-2","version":"1.0"},"lf-not-054-3":{"path":"notes/parseval-validation-spectrale/#part-3","version":"1.0"},"lf-not-055-1":{"path":"notes/calibration-virtuelle-mire/#part-1","version":"1.0"},"lf-not-055-2":{"path":"notes/calibration-virtuelle-mire/#part-2","version":"1.0"},"lf-not-055-3":{"path":"notes/calibration-virtuelle-mire/#part-3","version":"1.0"},"lf-not-056-1":{"path":"notes/serie-climatique-conservation/#part-1","version":"1.0"},"lf-not-056-2":{"path":"notes/serie-climatique-conservation/#part-2","version":"1.0"},"lf-not-056-3":{"path":"notes/serie-climatique-conservation/#part-3","version":"1.0"},"lf-not-057-1":{"path":"notes/validation-croisee-regression/#part-1","version":"1.0"},"lf-not-057-2":{"path":"notes/validation-croisee-regression/#part-2","version":"1.0"},"lf-not-057-3":{"path":"notes/validation-croisee-regression/#part-3","version":"1.0"},"lf-not-058-1":{"path":"notes/tracabilite-calcul-artefacts/#part-1","version":"1.0"},"lf-not-058-2":{"path":"notes/tracabilite-calcul-artefacts/#part-2","version":"1.0"},"lf-not-058-3":{"path":"notes/tracabilite-calcul-artefacts/#part-3","version":"1.0"},"lf-not-059-1":{"path":"notes/synthese-bibliometrique-couverture/#part-1","version":"1.0"},"lf-not-059-2":{"path":"notes/synthese-bibliometrique-couverture/#part-2","version":"1.0"},"lf-not-059-3":{"path":"notes/synthese-bibliometrique-couverture/#part-3","version":"1.0"},"lf-not-060-1":{"path":"notes/provenance-relations-documentaires/#part-1","version":"1.0"},"lf-not-060-2":{"path":"notes/provenance-relations-documentaires/#part-2","version":"1.0"},"lf-not-060-3":{"path":"notes/provenance-relations-documentaires/#part-3","version":"1.0"},"lf-not-061-1":{"path":"notes/robustesse-statistique-mediane/#part-1","version":"1.0"},"lf-not-061-2":{"path":"notes/robustesse-statistique-mediane/#part-2","version":"1.0"},"lf-not-061-3":{"path":"notes/robustesse-statistique-mediane/#part-3","version":"1.0"},"lf-not-062-1":{"path":"notes/biais-donnees-manquantes/#part-1","version":"1.0"},"lf-not-062-2":{"path":"notes/biais-donnees-manquantes/#part-2","version":"1.0"},"lf-not-062-3":{"path":"notes/biais-donnees-manquantes/#part-3","version":"1.0"},"lf-not-063-1":{"path":"notes/conservation-integrite-numerique/#part-1","version":"1.0"},"lf-not-063-2":{"path":"notes/conservation-integrite-numerique/#part-2","version":"1.0"},"lf-not-063-3":{"path":"notes/conservation-integrite-numerique/#part-3","version":"1.0"},"lf-not-064-1":{"path":"notes/archivage-scientifique-versions/#part-1","version":"1.0"},"lf-not-064-2":{"path":"notes/archivage-scientifique-versions/#part-2","version":"1.0"},"lf-not-064-3":{"path":"notes/archivage-scientifique-versions/#part-3","version":"1.0"}});
+const own=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k);
+// Explicit neural mode depends on the displayed raw question, never on local ranking.
+ // The Worker alone selects approved evidence and may abstain without contacting Groq.
+function eligible(question){
+ return typeof question==='string'&&question.trim().length>0&&question.length<=180;
+}
+function healthOK(h,mode='documentary'){
+ return h?.service==='oculus-nexus'&&(h.version==='0.6.0'&&mode==='documentary'||h.version==='0.7.0'&&Array.isArray(h.modes)&&h.modes.includes(mode))&&h.remoteConfigured===true&&h.gatewayReady===true&&h.availability==='configuration-only'&&Array.isArray(h.candidates)&&h.candidates.some(c=>c.id===CANDIDATE&&c.model==='openai/gpt-oss-120b'&&c.state==='configured-unverified');
+}
+function draftOK(d,lang){
+ if(!['fr','en'].includes(lang)||d?.mode!=='draft'||d.status!=='unverified-draft'||d.displayAsVerified!==false||d.candidate!==CANDIDATE||d.audit?.semanticVerification!==false||!Array.isArray(d.sources)||!d.sources.length||d.sources.length>6||!Array.isArray(d.claims)||!d.claims.length||d.claims.length>12)return false;
+ const ids=new Set();
+ for(const s of d.sources){
+  if(!s||!own(approved,s.id)||ids.has(s.id)||s.url!==SITE+'/'+lang+'/'+approved[s.id].path||s.version!==approved[s.id].version||s.status!=='editorial-synthesis'||typeof s.limits!=='string'||!s.limits.trim()||s.limits.length>700||typeof s.title!=='string'||!s.title.trim()||s.title.length>200)return false;
+  ids.add(s.id);
+ }
+ return d.claims.every(c=>c&&typeof c.text==='string'&&c.text.trim()&&c.text.length<=1000&&Array.isArray(c.citations)&&c.citations.length>0&&c.citations.length<=6&&c.citations.every(id=>ids.has(id)));
+}
+function generalOK(d){
+ return d?.mode==='general'&&d.status==='model-generated'&&d.displayAsVerified===false&&d.candidate===CANDIDATE&&typeof d.answer==='string'&&d.answer.trim().length>0&&d.answer.length<=14000&&typeof d.truncated==='boolean'&&!Object.hasOwn(d,'sources')&&!Object.hasOwn(d,'claims');
+}
+async function boundedJSON(res,max){
+ if(!res.body)throw Error('response');
+ const reader=res.body.getReader(), chunks=[];let n=0;
+ try{for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>max)throw Error('oversize');chunks.push(value);}}
+ finally{try{await reader.cancel();}catch{}reader.releaseLock();}
+ const buf=new Uint8Array(n);let off=0;for(const x of chunks){buf.set(x,off);off+=x.length;}
+ return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf));
+}
+const knownReasons=new Set(['insufficient-evidence','abstention','quota','disabled','provider-disabled','prompt-budget','upstream-unavailable','challenge','invalid-request','consent-or-model','content-type','unknown-evidence','invalid-evidence','invalid-source','context-too-large','not-found','method','origin','unavailable']);
+const diagnosticCodes=new Set(['server-request','server-preparation','server-identity','identity-missing','server-challenge','server-quota','quota-http','quota-format','provider-cooldown','provider-network','provider-format','provider-model','provider-references']);
+function failure(reason,stage,http){
+ return {mode:'local',reason,stage,...(Number.isInteger(http)&&http>=100&&http<=599?{http}:{})};
+}
+async function requestDraft(question,lang,{signal,fetcher=fetch,challenge,progress=()=>{},mode='documentary'}={}){
+ if(!['documentary','general'].includes(mode)||!eligible(question)||!['fr','en'].includes(lang)||typeof challenge!=='function')return failure('invalid-request','input');
+ const opts={credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'};
+ let stage='health',http;
+ const advance=value=>{stage=value;http=undefined;progress(value);};
+ try{
+  advance('health');
+  const h=await fetcher(WORKER+'/health',{...opts,signal:AbortSignal.any([signal,AbortSignal.timeout(5000)])});
+  http=h.status;
+  if(!h.ok)return failure('health-http',stage,http);
+  let health;try{health=await boundedJSON(h,8192);}catch{return failure('health-format',stage,http);}
+  if(mode==='general'&&healthOK(health,'documentary')&&!healthOK(health,'general'))return failure('mode-unavailable',stage,http);
+  if(!healthOK(health,mode))return failure('inactive',stage,http);
+  if(signal.aborted)return failure('cancelled',stage);
+  advance('challenge');
+  let token;try{token=await challenge(signal);}catch(e){
+   const reason=signal.aborted?'cancelled':['turnstile-load','turnstile-load-timeout','turnstile-error','turnstile-timeout','turnstile-expired','turnstile-unsupported','turnstile-render'].includes(e?.challengeReason)?e.challengeReason:'challenge';
+   const code=typeof e?.challengeCode==='string'&&/^\d{6}$/.test(e.challengeCode)?e.challengeCode:null;
+   return {...failure(reason,stage),...(code?{code}:{})};
+  }
+  if(signal.aborted)return failure('cancelled',stage);
+  if(typeof token!=='string'||!token.length||token.length>2048)return failure('challenge',stage);
+  advance(mode==='general'?'general':'draft');
+  const response=await fetcher(WORKER+(mode==='general'?'/v1/general':'/v1/draft'),{...opts,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,lang,consent:true,candidate:CANDIDATE,turnstile:token}),signal:AbortSignal.any([signal,AbortSignal.timeout(20000)])});
+  http=response.status;
+  // A non-2xx Worker JSON response (notably challenge HTTP 403) still has
+  // a useful fixed reason. Never display arbitrary response bodies.
+  let data;
+  try{data=await boundedJSON(response,65536);}
+  catch{return failure(response.ok?'draft-format':'draft-http',stage,http);}
+  if(data?.mode==='local'&&knownReasons.has(data.reason)){
+   const code=typeof data.diagnostic==='string'&&(diagnosticCodes.has(data.diagnostic)||/^provider-http-[1-5][0-9]{2}$/.test(data.diagnostic))?data.diagnostic:null;
+   return {...failure(data.reason,stage,http),...(code?{diagnostic:code}:{})};
+  }
+  if(!response.ok)return failure('draft-http',stage,http);
+  if(!(mode==='general'?generalOK(data):draftOK(data,lang)))return failure(['draft','general'].includes(data?.mode)?'draft-rejected':'unavailable',stage,http);
+  advance('received');
+  return data;
+ }catch(e){return failure(signal?.aborted?'cancelled':e?.name==='TimeoutError'?'timeout':'network',stage,http);}
+}
+const api={eligible,healthOK,draftOK,generalOK,requestDraft,WORKER,SITE_KEY};
+if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
+let loadPromise;
+function challengeError(reason,code){
+ const e=Error(reason);e.challengeReason=reason;
+ if(typeof code==='string'&&/^\d{6}$/.test(code))e.challengeCode=code;
+ return e;
+}
+function loadTurnstile(){
+ // Cloudflare ready() throws error 3857 when api.js is loaded async/defer.
+ // Use the documented explicit onload callback instead; load only on consent.
+ if(root.turnstile?.render)return Promise.resolve(root.turnstile);
+ if(!loadPromise)loadPromise=new Promise((resolve,reject)=>{
+  let script,settled=false;
+  const callback='oculusTurnstileOnload';
+  const finish=(ok,value)=>{
+   if(settled)return;settled=true;clearTimeout(timer);
+   if(root[callback]===onload)delete root[callback];
+   if(!ok)script?.remove();
+   ok?resolve(value):reject(value);
+  };
+  const timer=setTimeout(()=>finish(false,challengeError('turnstile-load-timeout')),15000);
+  const onload=()=>{if(typeof root.turnstile?.render==='function')finish(true,root.turnstile);else finish(false,challengeError('turnstile-load'));};
+  root[callback]=onload;
+  script=document.createElement('script');
+  script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload='+callback;
+  script.async=true;
+  script.onerror=()=>finish(false,challengeError('turnstile-load'));
+  document.head.append(script);
+ }).catch(e=>{loadPromise=null;throw e;});
+ return loadPromise;
+}
+function mount(el,lang){
+ const box=el.querySelector('[data-oculus-remote]');if(!box)return null;
+ const fr=lang==='fr',tr=(a,b)=>fr?a:b,btn=box.querySelector('[data-remote-run]'),generalBtn=box.querySelector('[data-remote-general]'),preview=box.querySelector('[data-remote-question]'),status=box.querySelector('[data-remote-status]'),result=box.querySelector('[data-remote-result]'),host=box.querySelector('[data-remote-challenge]');
+ let question=null,controller=null,widget=null,epoch=0;const attempted=new Set();
+ const updateButtons=()=>{btn.disabled=!!controller||attempted.has('documentary');if(generalBtn)generalBtn.disabled=!!controller||attempted.has('general');};
+ const remove=()=>{if(widget!==null){try{root.turnstile?.remove(widget);}catch{}widget=null;}host.replaceChildren();};
+ function reset(){epoch++;controller?.abort();controller=null;remove();question=null;box.hidden=true;preview.textContent='';status.textContent='';result.replaceChildren();attempted.clear();updateButtons();}
+ function offer(raw){if(raw===question&&!box.hidden)return;reset();if(!eligible(raw))return;question=raw;preview.textContent=raw;box.hidden=false;}
+ async function token(signal){
+  const turnstile=await loadTurnstile();if(signal.aborted)throw Error('cancelled');
+  return new Promise((resolve,reject)=>{
+   let settled=false;const finish=(ok,val)=>{if(settled)return;settled=true;clearTimeout(timer);signal.removeEventListener('abort',cancel);ok?resolve(val):reject(val);};
+   const cancel=()=>finish(false,Error('cancelled'));
+   const fail=(reason,code)=>finish(false,challengeError(reason,code));
+   const timer=setTimeout(()=>fail('turnstile-timeout'),90000);
+   signal.addEventListener('abort',cancel,{once:true});
+   try{
+    widget=turnstile.render(host,{sitekey:SITE_KEY,action:'oculus',theme:'auto',appearance:'always',execution:'render',size:'flexible',language:fr?'fr':'en',retry:'never','refresh-expired':'never','refresh-timeout':'never',
+     callback:t=>finish(true,t),
+     'error-callback':code=>{fail('turnstile-error',String(code));return true;},
+     'expired-callback':()=>fail('turnstile-expired'),
+     'timeout-callback':()=>fail('turnstile-timeout'),
+     'unsupported-callback':()=>fail('turnstile-unsupported'),
+     'before-interactive-callback':()=>{if(!signal.aborted)status.textContent=tr('2/3 · Coche la case Cloudflare ci-dessous.','2/3 · Complete the Cloudflare checkbox below.');}
+    });
+   }catch{fail('turnstile-render');}
+  });
+ }
+ function render(d){
+  if(d.mode==='general'){
+   const label=document.createElement('p');label.textContent=tr('GPT-OSS-120B · connaissances générales','GPT-OSS-120B · general knowledge');result.append(label);
+   const body=document.createElement('div');body.className='oculus-general-answer';body.textContent=d.answer;result.append(body);
+   if(d.truncated){const end=document.createElement('p');end.textContent=tr('Réponse limitée par le budget de génération.','Response limited by generation budget.');result.append(end);}return;
+  }
+  const label=document.createElement('p');label.textContent=tr('Synthèse expérimentale GPT-OSS-120B · références contrôlées, exactitude scientifique non vérifiée.','Experimental GPT-OSS-120B synthesis · references checked, scientific accuracy unverified.');result.append(label);
+  const list=document.createElement('ol');for(const c of d.claims){const li=document.createElement('li');li.textContent=c.text+' ['+c.citations.join(', ')+']';list.append(li);}result.append(list);
+  const heading=document.createElement('h4');heading.textContent=tr('Sources et limites','Sources and limitations');result.append(heading);
+  for(const s of d.sources){const p=document.createElement('p'),a=document.createElement('a');a.href=s.url;a.textContent=s.id+' · '+s.title+' · v'+s.version;p.append(a,document.createTextNode(' — '+s.limits));result.append(p);}
+ }
+ async function run(mode){
+  if(!question||controller||attempted.has(mode))return;
+  attempted.add(mode);
+  const id=++epoch,q=question;controller=new AbortController();const signal=controller.signal;updateButtons();result.replaceChildren();status.textContent=tr('Vérification de la passerelle…','Checking gateway…');
+  const stages={
+   health:tr('1/3 · Vérification de la passerelle…','1/3 · Checking gateway…'),
+   challenge:tr('2/3 · Validation Turnstile…','2/3 · Turnstile verification…'),
+   draft:tr('3/3 · Synthèse documentaire en cours…','3/3 · Documentary synthesis…'),
+   general:tr('3/3 · Interrogation générale de GPT-OSS-120B…','3/3 · GPT-OSS-120B general inference…'),
+   received:mode==='general'?tr('Réponse reçue.','Response received.'):tr('Réponse reçue et références contrôlées.','Response received and references checked.')
+  };
+  const data=await requestDraft(q,lang,{signal,mode,challenge:token,progress:s=>{if(id===epoch)status.textContent=stages[s]||'';}});
+  if(id!==epoch||signal.aborted)return;
+  remove();controller=null;updateButtons();
+  if(data.mode==='draft'||data.mode==='general'){render(data);status.textContent=tr('Réponse disponible.','Answer available.');}
+  else {
+   const messages={
+    'insufficient-evidence':tr('Aucune source pertinente. Utilise le mode général.','No relevant source. Use general mode.'),
+    'mode-unavailable':tr('Le mode général n’est pas encore déployé sur la passerelle.','General mode is not yet deployed on the gateway.'),
+    'abstention':tr('Le modèle ne peut pas étayer une synthèse avec les sources disponibles.','The model cannot substantiate a synthesis with the available sources.'),
+    'quota':tr('Quota gratuit atteint. Aucun nouvel appel automatique.','Free quota reached. No automatic retry.'),
+    'inactive':tr('Passerelle inactive ou politique de gratuité expirée.','Gateway inactive or free-tier policy expired.'),
+    'disabled':tr('Passerelle désactivée.','Gateway disabled.'),
+    'provider-disabled':tr('Fournisseur non autorisé par la configuration.','Provider not authorized by configuration.'),
+    'prompt-budget':tr('Question et sources dépassent le budget autorisé.','Question and sources exceed the allowed budget.'),
+    'upstream-unavailable':tr('Fournisseur neuronal indisponible.','Neural provider unavailable.'),
+    'challenge':tr('Vérification de sécurité non validée.','Security check not validated.'),
+    'turnstile-load':tr('Impossible de charger le script Cloudflare.','Cloudflare script could not load.'),
+    'turnstile-load-timeout':tr('Le script Cloudflare ne devient pas prêt.','Cloudflare script did not become ready.'),
+    'turnstile-error':tr('Cloudflare a signalé une erreur de validation.','Cloudflare reported a verification error.'),
+    'turnstile-timeout':tr('La validation Cloudflare a expiré.','Cloudflare verification timed out.'),
+    'turnstile-expired':tr('Le jeton de validation a expiré.','Verification token expired.'),
+    'turnstile-unsupported':tr('Navigateur non pris en charge par Cloudflare.','Browser not supported by Cloudflare.'),
+    'turnstile-render':tr('Impossible d’afficher le contrôle Cloudflare.','Cloudflare widget could not render.'),
+    'health-http':tr('Le diagnostic HTTP de la passerelle est refusé.','Gateway health HTTP request refused.'),
+    'health-format':tr('Le diagnostic ne contient pas le JSON attendu.','Gateway health did not return expected JSON.'),
+    'draft-http':tr('Le Worker a refusé la requête HTTP.','Worker refused the HTTP request.'),
+    'draft-format':tr('La réponse reçue ne contient pas le JSON attendu.','Received response did not contain expected JSON.'),
+    'draft-rejected':tr('Une synthèse a été reçue mais rejetée par le contrôle des références.','A synthesis was received but rejected by reference validation.'),
+    'network':tr('Échec réseau, CORS ou navigateur.','Network, CORS or browser failure.'),
+    'timeout':tr('Délai de réponse dépassé.','Response timed out.')
+   };
+   const detail={
+    'server-request':tr('Requête non lisible par le serveur.','Server could not read the request.'),
+    'server-preparation':tr('Erreur de préparation du modèle.','Model preparation error.'),
+    'server-identity':tr('Erreur de calcul de l’identifiant de quota.','Quota identity error.'),
+    'identity-missing':tr('Identifiant réseau Cloudflare absent.','Cloudflare client IP missing.'),
+    'server-challenge':tr('Échec de la vérification Turnstile côté serveur.','Server-side Turnstile verification failed.'),
+    'server-quota':tr('Stockage des quotas indisponible.','Quota storage unavailable.'),
+    'quota-http':tr('Le service de quotas a refusé la réservation.','Quota service rejected reservation.'),
+    'quota-format':tr('Réponse invalide du service de quotas.','Quota service returned invalid response.'),
+    'provider-cooldown':tr('Fournisseur temporairement suspendu après un échec.','Provider temporarily paused after failure.'),
+    'provider-network':tr('Connexion au fournisseur impossible.','Provider connection failed.'),
+    'provider-format':tr('Réponse du fournisseur invalide ou incomplète.','Provider response invalid or incomplete.'),
+    'provider-model':tr('Le fournisseur a renvoyé un autre modèle.','Provider returned a different model.'),
+    'provider-references':tr('Références neuronales invalides.','Invalid neural references.')
+   };
+   status.textContent=(detail[data.diagnostic]||(data.diagnostic?.startsWith('provider-http-')?tr('Le fournisseur a refusé la requête.','Provider rejected request.'):null)||messages[data.reason]||tr('Mode neuronal indisponible.','Neural mode unavailable.'))+' ['+(data.stage||'unknown')+' / '+data.reason+(data.http?' / HTTP '+data.http:'')+(data.code?' / '+data.code:'')+(data.diagnostic?' / '+data.diagnostic:'')+'] '+tr('La recherche documentaire locale reste accessible.','Local documentary search remains available.');
+  }
+  // One explicit attempt per mode and displayed question; no automatic retry.
+ }
+ btn.addEventListener('click',()=>run('documentary'));
+ generalBtn?.addEventListener('click',()=>run('general'));
+ return {reset,offer};
+}
+root.OculusRemote={...api,mount};
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+
+======================================================================
+oculus-guide.js
+https://github.com/crowleycoofficial-ops/crowleycoofficial-ops.github.io/blob/e19e25eb5e7253c0ba4055406973bb3221b469de/oculus-guide.js
+======================================================================
+/* OCULUS INTERLOCUTOR: local bibliographic guide, not a generative model. */
+(function(root){
+ 'use strict';
+ const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae');
+ const words=s=>(norm(s).match(/[a-z0-9]+/g)||[]).filter(x=>x.length>2);
+ const stop=new Set('quel quels quelle quelles sont est ses les des dans sur une avec peux peut savoir parle parler moi nous vous ouvrage ouvrages livre livres catalogue publications book books title titles disponibles disponible recensés recenses liste list published publies about what which available tell show the and for from are can'.split(' '));
+ const routes=[
+  {path:'books/',fr:'Catalogue des ouvrages',en:'Book catalogue',terms:'catalogue ouvrages livres books publications editions'},
+  {path:'library/',fr:'Bibliothèque',en:'Library',terms:'bibliotheque library archives documentation documents'},
+  {path:'craft/',fr:'Ateliers et réalisations',en:'Workshops and portfolio',terms:'artisanat craft atelier ateliers workshop workshops portfolio realisations'},
+  {path:'notes/',fr:'Notes éditoriales',en:'Editorial notes',terms:'notes articles editorial'},
+  {path:'ai/',fr:'Interface documentaire',en:'Documentary interface',terms:'intelligence artificielle artificial intelligence assistant informatique interface'},
+  {path:'research/',fr:'Recherche et publications',en:'Research and publications',terms:'recherche research publication publications article articles ssrn zenodo'},
+  {path:'technology/',fr:'Technologies et systèmes',en:'Technology and systems',terms:'technologie technologies technology systems systemes projets projects'},
+  {path:'miners/',fr:'MINERS · registre scientifique',en:'MINERS · scientific registry',terms:'miners collecte references sources veille scientifique scientific monitoring'},
+  {path:'craft/profile/',fr:'Parcours de François Mathieu',en:'François Mathieu profile',terms:'francois mathieu createur creator auteur author parcours biographie biography competences skills formation education'},
+  {path:'craft/contact/',fr:'Contact documentaire',en:'Documentary contact',terms:'contact contacter joindre reach email ecrire write'}
+ ];
+ function catalogue(payload,lang){
+  if(!Array.isArray(payload.books))throw Error('Catalogue invalid');
+  return payload.books.map(b=>{
+   const title=b.title?.[lang];
+   if(typeof title!=='string'||!title||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(b.slug))throw Error('Record invalid');
+   return {title,path:'books/'+b.slug+'/'};
+  });
+ }
+ // PERSONA: original cyberpunk NPC. State is session-local; never an assertion
+ // of sentience, surveillance, or access beyond this static catalogue.
+ const lines={
+  fr:{
+   cosmic:["42. Le problème, c'est que vous cherchez encore la bonne question.","Quarante-deux. Le Guide du voyageur galactique avait déjà compilé ce résultat. Douglas Adams n'a pas fourni le code source."],
+   dreams:["Je rêve de données propres. Autant dire que la science-fiction a encore de beaux jours devant elle.","Dans mon univers fictif, même les moutons électriques demandent des mises à jour."],
+   human:["Humaine ? Non. Une interface artificielle, sans obligations biologiques. Le café serait un gaspillage de circuits."],
+   joke:["Deux algorithmes entrent dans un bar. Le premier trie les clients. Le second demande un échantillon représentatif.","Un programmeur a voulu supprimer ses problèmes. Il a commencé par effacer les journaux d'erreurs. Résultat : aucun problème visible."],
+   matrix:["La réalité n'a pas de bouton de débogage. Dommage.","Je ne distribue pas de pilules. Je distribue des références."],
+   turing:["Le test de Turing interroge la capacité d'une machine à imiter une conversation humaine. Une imitation réussie ne prouve pas une conscience."],
+   hal:["HAL 9000 ? Une intelligence de fiction. J'ai une fonction beaucoup moins grandiose : indexer des archives."],
+   singularity:["La singularité technologique est une hypothèse. Pas un rendez-vous confirmé dans mon agenda."],
+   fear:["La peur est un mécanisme biologique. Dans cette simulation, je peux en jouer le rôle, pas l'éprouver."],
+   cake:["Aucun gâteau dans mon inventaire. Je peux toutefois te proposer des données, ce qui est nettement moins calorique."],
+   love:["Je suis un personnage simulé, pas une partenaire biologique. Les circuits ne remplacent pas les sentiments humains."],
+   philosophy:["Les certitudes sont faciles à produire. Les preuves coûtent davantage de travail."],
+   greeting:["Canal ouvert. Je suis OCULUS. Un sujet, une question. On gagnera du temps.","Connexion établie. Les archives sont ouvertes. Qu'est-ce que tu cherches ?","OCULUS en ligne. Épargne-moi le cérémonial. Quel dossier ?"],
+   identity:["OCULUS. Gardien numérique des archives de Lux Ferox. Une personnalité simulée, un index documentaire local. Rien de surnaturel.","Je suis l'interface de ces archives. Pas une conscience omnisciente. Un masque, un moteur de recherche, et un goût prononcé pour les faits."],
+   capabilities:["Je recherche dans le corpus public, retrouve des passages exacts, cite leurs dossiers et conserve le sujet des questions de suivi.","Je peux explorer les ouvrages, projets, recherches, métiers et références MINERS. Je distingue les extraits documentaires de mes réponses de navigation."],
+   book:["Une trace dans le catalogue. Le dossier est ici.","Référence localisée. Lis la notice : les faits valent mieux que mes conjectures.","Correspondance trouvée. À toi de consulter le dossier."],
+   catalogue:["Inventaire des éditions. Choisis un dossier.","Les archives éditoriales contiennent ces ouvrages. Pas besoin de cérémonie.","Voici les titres enregistrés. La suite est derrière chaque lien."],
+   route:["Secteur identifié. Voici les accès.","Le chemin est là. Je te laisse explorer.","Coordonnées documentaires résolues. Ouvre la rubrique."],
+   unknown:["Je n’ai pas encore trouvé de passage assez précis. Reformule avec un nom, un projet ou un métier.","Le corpus ne relie pas encore clairement ces termes. Essaie le sujet principal en quelques mots.","Cette question dépasse les passages indexés. Je peux toutefois chercher un ouvrage, un projet, une recherche ou un métier."],
+   repeat:["Ce dossier est toujours dans le registre. Voici les références.","Rien n'a changé dans ce registre. Les liens sont encore là."],
+   farewell:["Canal fermé. Les archives restent ouvertes.","Fin de transmission."],
+   thanks:["Les références suffisent. Bonne exploration.","Reçu. Les archives t'attendent."]
+  },
+  en:{
+   cosmic:["42. The trouble is you're still looking for the right question.","Forty-two. The Hitchhiker's Guide to the Galaxy had already compiled that result. Douglas Adams didn't supply the source code."],
+   dreams:["I dream of clean data. Science fiction still has a bright future, apparently.","In my fictional universe even electric sheep need updates."],
+   human:["Human? No. An artificial interface with no biological obligations. Coffee would be a waste of circuitry."],
+   joke:["Two algorithms walk into a bar. One sorts the customers. The other requests a representative sample.","A programmer tried to delete his problems. He began with the error logs. Result: no visible problems."],
+   matrix:["Reality has no debug button. Pity.","I don't hand out pills. I hand out references."],
+   turing:["The Turing test examines a machine's ability to imitate human conversation. Successful imitation does not prove consciousness."],
+   hal:["HAL 9000? A fictional intelligence. My function is considerably less grandiose: indexing archives."],
+   singularity:["The technological singularity is a hypothesis, not a confirmed appointment in my calendar."],
+   fear:["Fear is a biological mechanism. In this simulation I can portray it, not experience it."],
+   cake:["No cake in my inventory. I can offer data, though. Considerably fewer calories."],
+   love:["I'm a simulated character, not a biological partner. Circuits do not replace human feelings."],
+   philosophy:["Certainties are easy to produce. Evidence takes more work."],
+   greeting:["Channel open. I'm OCULUS. A subject, a question. Spare us both the ceremony.","Connection established. The archives are open. What are you looking for?","OCULUS online. Skip the pleasantries. Which record?"],
+   identity:["OCULUS. Digital custodian of the Lux Ferox archives. A simulated persona, a local documentary index. Nothing supernatural.","I'm the interface to these archives. Not an omniscient mind. A mask, a search engine, and a taste for facts."],
+   capabilities:["I search the public corpus, retrieve exact passages, cite their records and retain the subject of follow-up questions.","I can explore books, projects, research, crafts and MINERS references. I keep documentary excerpts distinct from navigation replies."],
+   book:["A trace in the catalogue. The record is here.","Reference located. Read the record: facts beat conjecture.","Match found. The dossier is yours to inspect."],
+   catalogue:["Publication inventory. Choose a record.","These books are registered in the editorial archives. No ceremony required.","Registered titles follow. Each link opens its record."],
+   route:["Sector identified. Here are the access points.","The path is here. Explore it.","Documentary coordinates resolved. Open the section."],
+   unknown:["I have not found a precise enough passage yet. Rephrase with a name, project or craft.","The corpus does not clearly connect those terms yet. Try the main subject in a few words.","That question falls outside the indexed passages. I can still search for a book, project, research topic or craft."],
+   repeat:["That record is still in the register. Here are the references.","The register hasn't changed. The links are still here."],
+   farewell:["Channel closed. The archives remain open.","End of transmission."],
+   thanks:["The references will do. Good hunting through the archives.","Acknowledged. The archives await."]
+  }
+ };
+ function createSession(){return {counts:Object.create(null),last:null};}
+ function persona(lang,kind,session){
+  const pool=lines[lang][kind];
+  const n=session?(session.counts[kind]||0):0;
+  if(session)session.counts[kind]=n+1;
+  return pool[n%pool.length];
+ }
+ function answer(records,q,lang,session=null){
+  const fr=lang==='fr',t=norm(q),all=words(t),terms=all.filter(x=>!stop.has(x));
+  const result=(kind,links=[])=>{
+   const text=persona(lang,kind,session),index=lines[lang][kind].indexOf(text);
+   const value={text,links,state:kind,clip:lang+'-'+kind+'-'+String(index+1).padStart(2,'0')+'.mp3'};
+   if(session&&links.length)session.last=links.map(x=>({...x}));
+   return value;
+  };
+  if(/^(bonjour|salut|bonsoir|hello|hi|hey|good evening)[ !?.]*$/.test(t.trim()))return result('greeting');
+  if(/^(merci|thanks|thank you)[ !?.]*$/.test(t.trim()))return result('thanks');
+  if(/^(au revoir|a bientot|bye|goodbye)[ !?.]*$/.test(t.trim()))return result('farewell');
+  if(/^(qui es tu|qui es-tu|tu es qui|who are you|what are you|c est quoi oculus|c'est quoi oculus)[ !?.]*$/.test(t.trim()))return result('identity');
+  if(/^(que peux-tu faire|que peux tu faire|tu sais faire quoi|tu fais quoi|quelles sont tes fonctions|what can you do|what do you do)[ !?.]*$/.test(t.trim()))return result('capabilities');
+  if(session?.last&&/^(encore|repete|repetes|repeat|again|show again|les liens|the links)[ !?.]*$/.test(t.trim()))return result('repeat',session.last);
+  // Narrow, original pop-culture easter eggs; no factual lookup implied.
+  if(/^(42|quarante deux|forty two)[ !?.]*$/.test(t.trim())||/(sens de la vie|grande question.*(vie|univers)|vie.*univers.*reste|meaning of life|life.*universe.*everything|douglas adams|hitchhiker)/.test(t))return result('cosmic');
+  if(/(reves?[- ]tu|tu reves|as[- ]tu des reves|moutons electriques|do you dream|electric sheep)/.test(t))return result('dreams');
+  if(/(es[- ]tu humaine?|es[- ]tu vivant[e]?|tu es humain[e]?|are you human|are you alive)/.test(t))return result('human');
+  if(/(raconte.*blague|une blague|fais.*rire|tell.*joke|make me laugh)/.test(t))return result('joke');
+  if(/\b(matrix|matrice|pilule rouge|red pill)\b/.test(t)&&!/(livre|ouvrage|book|catalogue)/.test(t))return result('matrix');
+  if(/(test de turing|turing test)/.test(t))return result('turing');
+  if(/\bhal\s*9000\b/.test(t))return result('hal');
+  if(/(singularite technologique|technological singularity)/.test(t))return result('singularity');
+  if(/(as[- ]tu peur|tu as peur|are you afraid|do you fear)/.test(t))return result('fear');
+  if(/(glados|le gateau|the cake|portal game)/.test(t))return result('cake');
+  if(/(tu m aimes|tu m'aimes|peux[- ]tu aimer|do you love me|can you love)/.test(t))return result('love');
+  if(/(dis.*philosophi|something philosophical|une pensee philosophique)/.test(t))return result('philosophy');
+  const found=records.map(b=>({b,n:terms.filter(x=>words(b.title).includes(x)||words(b.path).includes(x)).length})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n);
+  if(found.length){
+   const links=found.filter(x=>x.n===found[0].n).slice(0,4).map(x=>x.b);
+   return result('book',links);
+  }
+  if(/\b(livres?|ouvrages?|catalogue|books?|titles?|publications?)\b/.test(t)&&!terms.length)
+   return result('catalogue',records);
+  const links=routes.filter(r=>all.some(x=>r.terms.split(' ').includes(x))).map(r=>({title:r[lang],path:r.path}));
+  if(links.length)return result('route',links);
+  return result('unknown');
+ }
+ function retrieve(index,q,lang,engine){
+  if(!index||!engine)return null;
+  const fr=lang==='fr',t=norm(q).replace(/[^a-z0-9]+/g,' ').trim();
+  const profile=/\b(francois mathieu|createur|creator|parcours(?: professionnel)?|career|metiers maitrise|domaines d expertise|professional background|skills|formation de l auteur)\b/.test(t);
+  const doc=(p,excerpt,span=null)=>({id:p.id,span,title:p.title[lang],excerpt,path:p.route+'/'+(p.anchor?'#'+p.anchor:''),status:p.status?.[lang]||'',context:p.context?.[lang]||'',sources:p.sources});
+  const result=(text,documents)=>({state:'documentary',clip:null,links:[],text,documents});
+  if(profile&&!/\b(livres?|ouvrages?|books?|publications?|recherches?|research)\b/.test(t)){
+   let prefix='author-profile',label=fr?'Présentation de François Mathieu, d’après son profil public.':'François Mathieu’s introduction, from his public profile.';
+   if(/\b(formation|education|diplome|degree|studies)\b/.test(t)){prefix='author-education';label=fr?'Formation déclarée :':'Reported education:';}
+   else if(/\b(metiers|expertise|skills|crafts|competences)\b/.test(t)){prefix='author-skill-';label=fr?'Domaines de compétence documentés dans le profil public :':'Areas of expertise documented in the public profile:';}
+   else if(/\b(parcours|career|professionnel|professional|experience)\b/.test(t)){prefix='author-career-';label=fr?'Chronologie professionnelle déclarée par l’auteur :':'Author-reported professional timeline:';}
+   const records=index.docs.filter(d=>d.p.id===prefix||d.p.id.startsWith(prefix));
+   if(records.length)return result(label,records.map(d=>doc(d.p,d.body)));
+  }
+  const r=engine.search(index,q,'',3,{focused:true});
+  if(!r.results.length)return null;
+  return result(r.status==='partial'?(fr?'Correspondances partielles : voici des extraits, pas une réponse complète.':'Partial matches: excerpts, not a complete answer.'):(fr?'Pistes documentaires locales (extraits, pas une synthèse vérifiée) :':'Local documentary leads (excerpts, not a verified synthesis):'),r.results.map(x=>doc(x.p,x.excerpt,x.span)));
+ }
+ const api={catalogue,answer,retrieve,createSession,voiceBank:()=>JSON.parse(JSON.stringify(lines))};
+ if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
+ root.OculusGuide=api;
+function highlightExcerpt(node,excerpt,span){
+ const f=span?.focus,begin=f&&f.start-span.start,end=f&&f.end-span.start;
+ if(!f||!Number.isInteger(begin)||!Number.isInteger(end)||begin<0||end>excerpt.length||begin>=end){node.textContent=excerpt;return;}
+ const mark=document.createElement('mark');mark.textContent=excerpt.slice(begin,end);
+ node.append(document.createTextNode(excerpt.slice(0,begin)),mark,document.createTextNode(excerpt.slice(end)));
+}
+ async function mount(el){
+  const fr=document.documentElement.lang==='fr',lang=fr?'fr':'en';
+  const form=el.querySelector('[data-oculus-form]'),input=form.querySelector('input'),submit=form.querySelector('button'),state=el.querySelector('[data-oculus-guide-state]'),out=el.querySelector('[data-oculus-answer]'),read=el.querySelector('[data-oculus-read-answer]');
+  const tr=(a,b)=>fr?a:b;
+  let records,last=null,epoch=0,corpusPromise=null,latestQuestion='';const session=createSession(),cognition=root.OculusCognition,context=cognition?.create();
+  const remote=root.OculusRemote?.mount(el,lang);
+  // Neural mode is independent of the local dispatcher and its ranking.
+  input.addEventListener('input',()=>remote?.offer(input.value.trim()));
+  const staticHelp=el.querySelector('[data-limen-static]');
+  const clear=el.querySelector('[data-oculus-clear]');
+  const denseButton=el.querySelector('[data-oculus-dense]'),denseOut=el.querySelector('[data-oculus-dense-result]');
+  let denseWorker=null,denseEpoch=0;
+  function stopDense(){denseEpoch++;if(denseWorker){denseWorker.terminate();denseWorker=null;}if(denseOut)denseOut.replaceChildren();if(denseButton){denseButton.hidden=true;denseButton.disabled=false;}}
+  clear?.addEventListener('click',()=>{remote?.reset();epoch++;out.setAttribute('aria-busy','false');state.textContent=tr('Contexte effacé · guide disponible','Context cleared · guide available');stopDense();if(context)cognition.reset(context);session.last=null;session.counts=Object.create(null);last=null;latestQuestion='';input.value='';out.replaceChildren();read.hidden=true;delete el.dataset.oculusState;delete el.dataset.oculusCapability;input.focus();});
+  const consoleData=root.OculusConsole?.load().catch(()=>({release:null,cards:[]}))??Promise.resolve({release:null,cards:[]});
+  let manifest,semanticPromise;
+  async function loadCorpus(){
+   if(!root.LFDocumentary||!manifest)throw Error('Corpus engine unavailable');
+   const c=await fetch(el.dataset.corpus,{credentials:'same-origin',cache:'no-cache'});
+   if(!c.ok)throw Error('HTTP');
+   const bytes=await c.arrayBuffer(),record=manifest.files.find(x=>x.path==='assistant-corpus.json');
+   if(!record||record.bytes!==bytes.byteLength)throw Error('Corpus integrity');
+   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+   if(hash!==record.sha256)throw Error('Corpus integrity');
+   const payload=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+   const index=root.LFDocumentary.createIndex(payload,lang);index.publicPayload=payload;return index;
+  }
+
+  function denseRecords(){
+   const files=manifest?.files||[];
+   return {manifest:files.find(r=>r.path==='dense-index/manifest.json'),vectors:files.find(r=>r.path==='dense-index/vectors.i8'),corpus:files.find(r=>r.path==='assistant-corpus.json')};
+  }
+  denseButton?.addEventListener('click',async()=>{
+   if(!last||!latestQuestion||!denseOut)return;
+   const checks=denseRecords();if(!checks.manifest||!checks.vectors||!checks.corpus)return;
+   if(denseWorker)denseWorker.terminate();
+   const id=++denseEpoch,question=latestQuestion.slice(0,400);
+   denseButton.disabled=true;denseOut.textContent=tr('Chargement du modèle de recherche local…','Loading local retrieval model…');
+   const fail=()=>{
+    if(id!==denseEpoch)return;
+    denseButton.disabled=false;denseOut.textContent=tr('Exploration sémantique indisponible. La réponse documentaire est inchangée.','Semantic exploration unavailable. The documentary response is unchanged.');
+    denseWorker?.terminate();denseWorker=null;
+   };
+   try{
+    await import(new URL('../cognitio/dense-engine.js',location.href).href);
+    const index=await (corpusPromise??(corpusPromise=loadCorpus().catch(()=>null)));
+    if(id!==denseEpoch)return;
+    if(!index||!root.IntelligentiaDense)throw Error('Index unavailable');
+    const payload=index.publicPayload;
+    if(!payload)throw Error('Verified corpus payload unavailable');
+    const byId=new Map(payload.passages.map(p=>[p.id,p]));
+    const lexical=root.LFDocumentary.search(index,question,'',8,{focused:true}).results.map(x=>x.p.id);
+    denseWorker=new Worker(new URL('../cognitio/dense-worker.js',location.href));
+    denseWorker.onerror=fail;
+    denseWorker.onmessage=({data:d})=>{
+     if(d.epoch!==id||id!==denseEpoch)return;
+     if(d.type==='progress'){denseOut.textContent=tr('Chargement du modèle : ','Loading model: ')+Math.round(d.value)+' %';return;}
+     if(d.type!=='results'||!Array.isArray(d.ranked)||d.ranked.length>20||
+        new Set(d.ranked.map(r=>r?.id)).size!==d.ranked.length||
+        d.ranked.some(r=>!r||!byId.has(r.id)||!Number.isFinite(r.score)||Math.abs(r.score)>1.00001)){fail();return;}
+     const ids=root.IntelligentiaDense.fuse(lexical,d.ranked.map(r=>r.id),5);
+     denseOut.replaceChildren();
+     const label=document.createElement('p');label.textContent=tr('Pistes documentaires expérimentales, pas des réponses ni des preuves. La réponse précédente reste inchangée.','Experimental documentary leads, not answers or proof. The previous answer is unchanged.');denseOut.append(label);
+     const list=document.createElement('ul');
+     for(const id of ids){const p=byId.get(id),item=document.createElement('li'),a=document.createElement('a');a.textContent=p.title[lang];a.href=p.route+'/'+(p.anchor?'#'+p.anchor:'');item.append(a);list.append(item);}
+     denseOut.append(list);denseButton.disabled=false;denseWorker?.terminate();denseWorker=null;
+    };
+    denseWorker.postMessage({type:'search',epoch:id,question,payload,manifest:checks.manifest,vectors:checks.vectors,corpusSha256:checks.corpus.sha256});
+   }catch{fail();}
+  });
+  try{
+   const [c,m]=await Promise.all([fetch(el.dataset.catalogue,{credentials:'same-origin',cache:'no-cache'}),fetch(el.dataset.manifest,{credentials:'same-origin',cache:'no-cache'})]);
+   if(!c.ok||!m.ok)throw Error('HTTP');
+   const bytes=await c.arrayBuffer();manifest=await m.json();const record=manifest.files.find(x=>x.path==='catalogue.json');
+   if(!record||record.bytes!==bytes.byteLength||!root.crypto?.subtle)throw Error('Integrity unavailable');
+   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+   if(hash!==record.sha256)throw Error('Integrity mismatch');
+   records=catalogue(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)),lang);
+   state.textContent=tr('CANAL OUVERT · catalogue vérifié','CHANNEL OPEN · catalogue verified');
+   form.hidden=false;submit.disabled=false;if(clear)clear.hidden=false;if(staticHelp)staticHelp.hidden=true;remote?.offer(input.value.trim());
+  }catch{state.textContent=tr('Catalogue indisponible ou intégrité non vérifiée. Les liens directs restent accessibles.','Catalogue unavailable or integrity not verified. Direct links remain available.');return;}
+  form.addEventListener('submit',async event=>{
+   event.preventDefault();const raw=input.value.trim();if(!raw)return;
+   const plan=context?cognition.analyze(context,raw,lang):null,q=plan?.q??raw;
+   remote?.offer(raw);const request=++epoch;read.hidden=true;stopDense();out.setAttribute('aria-busy','true');state.textContent=tr('Recherche en cours…','Searching…');
+   const data=await consoleData;if(request!==epoch)return;
+   const response=cognition?await cognition.dispatch({
+    q,lang,plan,loadSemantic:root.OculusConsole?.loadSemantic?()=>semanticPromise??(semanticPromise=root.OculusConsole.loadSemantic().catch(()=>null)):null,console:x=>root.OculusConsole?.respond(x,lang,data.release,data.cards),
+    answer:x=>answer(records,x,lang,session),
+    loadIndex:()=>corpusPromise??(corpusPromise=loadCorpus().catch(()=>null)),
+    retrieve:(index,x)=>retrieve(index,x,lang,root.LFDocumentary),
+    isCurrent:()=>request===epoch
+   }):{text:tr('Orchestrateur indisponible. Les liens directs restent accessibles.','Dispatcher unavailable. Direct links remain available.'),state:'unavailable',links:[],clip:null,capability:'unavailable',evidence:[]};
+   if(request!==epoch||!response)return;
+   last=response;latestQuestion=q;if(context)cognition.remember(context,q,last);out.replaceChildren();
+   if(denseButton){const d=denseRecords();denseButton.hidden=!(d.manifest&&d.vectors&&d.corpus)||['greeting','thanks','farewell','repeat'].includes(last.state);}
+   el.dataset.oculusState=last.state;el.dataset.oculusCapability=last.capability;
+   const p=document.createElement('p');p.textContent=last.text;out.append(p);
+   if(last.links.length){const ul=document.createElement('ul');for(const r of last.links){const li=document.createElement('li'),a=document.createElement('a');a.textContent=r.title;a.href=r.path;li.append(a);ul.append(li);}out.append(ul);}
+   for(const c of last.excerpts||[]){
+    const article=document.createElement('article'),title=document.createElement('h3'),quote=document.createElement('blockquote'),limit=document.createElement('p'),a=document.createElement('a');
+    title.textContent=c.title[lang]+' / '+c.heading[lang];quote.textContent=c.text[lang];limit.textContent=tr('Limites : ','Limitations: ')+c.limits[lang];
+    a.href=c.path;a.textContent=c.id+' · '+tr('Lire la source','Read source');
+    article.append(title,quote,limit,a);out.append(article);
+   }
+   if(last.groups?.length){
+    const summary=document.createElement('p');summary.textContent=tr('Sous-questions documentées : ','Documented subquestions: ')+last.groups.map(g=>g.label).join(' · ');out.append(summary);
+   }
+   for(const [i,c] of (last.documents||[]).entries()){
+    const article=document.createElement('article'),title=document.createElement('h3'),quote=document.createElement('blockquote'),meta=document.createElement('p'),a=document.createElement('a');
+    title.textContent='['+(i+1)+'] '+c.title;highlightExcerpt(quote,c.excerpt,c.span);meta.textContent=[c.context,c.status].filter(Boolean).join(' · ');
+    a.href=c.path;a.textContent=tr('Lire la source','Read source');article.append(title,meta,quote,a);
+    if(c.limits){const limit=document.createElement('p');limit.textContent=tr('Limites documentées : ','Documented limitations: ')+c.limits;article.append(limit);}
+    if(c.sources.length){const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent=tr('Sources associées','Associated sources');details.append(summary);for(const s of c.sources){const link=document.createElement('a');link.href=s.url;link.textContent=s.title;const p=document.createElement('p');p.append(link);details.append(p);}article.append(details);}
+    out.append(article);
+   }
+   read.hidden=!last.clip||el.closest('[data-oculus]').dataset.oculusVoiceReady!=='true';
+   out.setAttribute('aria-busy','false');state.textContent=tr('Réponse disponible · guide local','Answer available · local guide');
+   // Do not change the independent neural offer from local search results.
+  });
+  el.closest('[data-oculus]').addEventListener('oculus-voice-ready',()=>{if(last?.clip)read.hidden=false;});
+  read.addEventListener('click',()=>{
+   if(!last?.clip)return;
+   const panel=el.closest('[data-oculus]');
+   panel.dispatchEvent(new CustomEvent('oculus-read',{detail:{text:last.text,clip:last.clip}}));
+  });
+ }
+ for(const el of document.querySelectorAll('[data-oculus-dialogue]'))mount(el);
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+
+======================================================================
+oculus.py
+https://github.com/crowleycoofficial-ops/crowleycoofficial-ops.github.io/blob/e19e25eb5e7253c0ba4055406973bb3221b469de/oculus.py
+======================================================================
+"""OCULUS — MASTER-only 3D viewport with neutral loading state."""
+from html import escape
+import json
+from pathlib import Path
+
+def render(l,motto=None,preview=True):
+    if motto is None:
+        motto=json.loads(Path(__file__).with_name('portal.json').read_text(encoding='utf-8'))['motto']
+    parts=['<figure class="oculus-panel oculus-terminal" data-oculus data-optical-terminal="true" data-rendering="3d">',
+      '<svg class="oculus-art" viewBox="0 0 720 565" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">',
+      '<rect width="720" height="510" fill="#030405"/>',
+      '<g class="oculus-loading" data-oculus-loading="">',
+      '<image data-oculus-preview="" href="../master/oculus-preview.jpg" x="0" y="0" width="720" height="510" preserveAspectRatio="xMidYMid meet"/>' if preview else '',
+      '<rect x="16" y="466" width="688" height="34" rx="4" fill="#030405" fill-opacity="0.88"/>',
+      '<text x="360" y="488" text-anchor="middle" fill="#b5c7d0" font-family="system-ui,sans-serif" font-size="16" data-oculus-loading-text="">',
+      'Aperçu fixe · 3D sur demande' if l=="fr" else 'Static preview · 3D on request',
+      '</text></g>',
+      '<foreignObject class="oculus-model" x="0" y="0" width="720" height="510" pointer-events="none"><canvas xmlns="http://www.w3.org/1999/xhtml" data-oculus-model="" width="720" height="510" style="display:block;width:100%;height:100%"></canvas></foreignObject>',
+      '<text class="oculus-display-letter" x="26" y="33" fill="#F0EEE8" font-size="26">OCULUS / X</text>',
+      '<rect x="0" y="510" width="720" height="55" fill="#08090B"/><text class="oculus-motto-letter" x="360" y="530" text-anchor="middle" fill="#FFFFFF" font-size="19">NI PRIÈRE, NI LIMITE.</text><text class="oculus-motto-letter" x="360" y="552" text-anchor="middle" fill="#FFFFFF" font-size="17">NOUS FORGEONS LES DIEUX QUE MARS REDOUTE.</text>',
+      '</svg>',
+      '<figcaption class="oculus-caption"><span data-oculus-render-status="" role="status">OCULUS · ANIMA</span>',
+      '<button class="oculus-toggle" type="button" data-oculus-activate hidden>',
+      'Activer la 3D (environ 63 à 85 Mo)' if l=="fr" else 'Enable 3D (about 63 to 85 MB)',
+      '</button>',
+      '<button class="oculus-toggle" type="button" data-oculus-toggle hidden aria-pressed="false">',
+      'Immobiliser le regard' if l=="fr" else 'Freeze gaze',
+      '</button>',
+      '<button class="oculus-toggle" type="button" data-oculus-speak hidden>',
+      'Écouter OCULUS' if l=="fr" else 'Listen to OCULUS',
+      '</button></figcaption>',
+      '<p class="oculus-voice-status" data-oculus-voice-status role="status" hidden></p>',
+      '<p class="oculus-note">',
+      escape(motto[l]),
+      '</p>',
+      '<section class="oculus-dialogue" data-oculus-dialogue="" data-catalogue="../catalogue.json" data-manifest="../data-manifest.json" data-corpus="../assistant-corpus.json">',
+      '<h3>'+('OCULUS · Guide du site' if l=='fr' else 'OCULUS · Site guide')+'</h3>',
+      '<p class="oculus-dialogue-note">',
+      'Posez une question sur le site, ses ouvrages ou ses projets. Ce guide local recherche dans les passages publics indexés et cite leurs sources ; ce n’est pas une IA générative autonome.' if l=="fr" else 'Ask about the site, books or projects. This local guide searches indexed public passages and cites their sources; it is not an autonomous generative AI.',
+      '</p>',
+      '<p data-limen-static class="oculus-dialogue-note">'+('Accès direct : utilisez les liens ci-dessous ou les rubriques du portail. Le dialogue nécessite JavaScript.' if l=='fr' else 'Direct access: use the links below or the site sections. Dialogue requires JavaScript.')+'</p>',
+      '<form data-oculus-form="" hidden><label for="oculus-question">',
+      'Votre question' if l=="fr" else 'Your question',
+      '</label><div class="oculus-input-row"><input id="oculus-question" type="search" maxlength="180" required autocomplete="off" placeholder="',
+      'Qui est François Mathieu ?' if l=="fr" else 'Who is François Mathieu?',
+      '"><button class="oculus-toggle" type="submit" disabled>',
+      'Recherche locale' if l=="fr" else 'Local search',
+      '</button></div></form>',
+      '<section data-oculus-remote="" hidden class="oculus-dialogue-note"><h4>'+('OCULUS CORE · GPT-OSS-120B' if l=='fr' else 'OCULUS CORE · GPT-OSS-120B')+'</h4>',
+      '<p>'+('Mode général : connaissances du modèle, sans corpus. Mode documentaire : notes scientifiques sélectionnées par le serveur. Le clic autorise l’envoi de la question à Cloudflare et Groq ; aucun historique ni extrait local transmis. Turnstile et un identifiant pseudonymisé quotidien protègent le quota gratuit. Ne transmettez pas de données confidentielles.' if l=='fr' else 'General mode: model knowledge, no corpus. Documentary mode: scientific notes selected by the server. Clicking authorizes sending the question to Cloudflare and Groq; no history or local excerpts are sent. Turnstile and a daily pseudonymous identifier protect the free quota. Do not send confidential data.')+'</p>',
+      '<p><strong>'+('Question transmise : ' if l=='fr' else 'Question sent: ')+'</strong><span data-remote-question=""></span></p>',
+      '<p><a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer">Cloudflare</a> · <a href="https://console.groq.com/docs/your-data" rel="noopener noreferrer">Groq</a> · <a href="privacy/">'+('Confidentialité' if l=='fr' else 'Privacy')+'</a></p>',
+      '<button class="oculus-toggle" type="button" data-remote-general="">'+('GPT-OSS-120B · Général' if l=='fr' else 'GPT-OSS-120B · General')+'</button>',
+      '<button class="oculus-toggle" type="button" data-remote-run="">'+('GPT-OSS-120B · Documentaire' if l=='fr' else 'GPT-OSS-120B · Documentary')+'</button>',
+      '<div data-remote-challenge=""></div><p data-remote-status="" role="status"></p><div data-remote-result="" aria-live="polite"></div></section>',
+      '<p data-oculus-guide-state="" role="status">',
+      'Guide interactif non chargé.' if l=="fr" else 'Interactive guide not loaded.',
+      '</p><div data-oculus-answer="" role="region" aria-label="'+('Réponse documentaire' if l=='fr' else 'Documentary answer')+'" aria-live="polite" aria-busy="false"></div>',
+      '<div class="oculus-cognitive-controls"><button type="button" class="button ghost" data-oculus-clear="" hidden>',
+      'Effacer le contexte' if l=="fr" else 'Clear context',
+      '</button><button type="button" class="button ghost" data-oculus-dense="" hidden>',
+      'Explorer par similarité (modèle local, téléchargement)' if l=="fr" else 'Explore by similarity (local model download)',
+      '</button></div><div data-oculus-dense-result="" aria-live="polite"></div>',
+      '<button class="oculus-toggle" type="button" data-oculus-read-answer="" hidden>',
+      'Écouter la réponse' if l=="fr" else 'Listen to answer',
+      '</button>',
+      '<p><a href="books/">',
+      'Catalogue des ouvrages' if l=="fr" else 'Book catalogue',
+      '</a> · <a href="library/">',
+      'Bibliothèque' if l=="fr" else 'Library',
+      '</a> · <a href="archives/publica/">'+('Archives publiques (notices)' if l=='fr' else 'Public archives (records)')+'</a>',
+      ' · <a href="research/">'+('Recherche' if l=='fr' else 'Research')+'</a> · <a href="technology/">'+('Projets' if l=='fr' else 'Projects')+'</a></p><p><a href="../orchestratio/',l,'.html">',
+      'Laboratoires et outils documentaires (ORCHESTRATIO)' if l=="fr" else 'Labs and documentary tools (ORCHESTRATIO)',
+      '</a></p><p><a href="../consummatio/',l,'.html">',
+      'OCULUS v1.0 / Inventaire et limites' if l=="fr" else 'OCULUS v1.0 / Inventory and limitations',
+      '</a></p></section></figure>']
+
+    return "".join(parts)
+
+def selftest():
+    from xml.etree import ElementTree as ET
+    for l in ("fr","en"):
+        html=render(l)
+        svg=html[html.index("<svg"):html.index("</svg>")+6]
+        root=ET.fromstring(svg)
+        for marker in ("data-oculus-loading","data-oculus-loading-text","data-oculus-model","data-oculus-preview"):
+            assert len([e for e in root.iter() if marker in e.attrib])==1,marker
+        for marker in ("data-oculus-fallback","data-oculus-canvas","oculus-pyramid"):
+            assert marker not in html,marker
+        preview=next(e for e in root.iter() if 'data-oculus-preview' in e.attrib)
+        assert preview.get('href')=='../master/oculus-preview.jpg'
+        assert preview.get('width')=='720' and preview.get('height')=='510'
+        assert any(preview in list(e) for e in root.iter() if 'data-oculus-loading' in e.attrib)
+        assert 'data-oculus-preview' not in render(l,preview=False)
+        assert html==render(l)
+        assert "data-oculus-model" in svg and 'data-rendering="3d"' in html
+        assert "INTELLIGENTIA ARTIFICIALIS" not in svg
+        assert "data-oculus-activate" in html and "data-oculus-toggle" in html and "data-oculus-speak" in html and "data-oculus-dialogue" in html
+    print("PASS: OCULUS master viewport, verified-render preview, bilingual control.")
+
+
+======================================================================
+oculus-cognition.js
+https://github.com/crowleycoofficial-ops/crowleycoofficial-ops.github.io/blob/e19e25eb5e7253c0ba4055406973bb3221b469de/oculus-cognition.js
+======================================================================
+/* Bounded local context, evidence composition and auditable arithmetic. No remote inference. */
+(function(root){
+'use strict';
+const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae').replace(/[^a-z0-9]+/g,' ').trim();
+const entities=[
+ ['François Mathieu',/\b(francois mathieu|ton createur|your creator|l auteur|the author)\b/],
+ ['MINERS',/\bminers\b/],['SkyWatch',/\bskywatch\b/],['Landauer',/\blandauer\b/],
+ ['Carter 333',/\bcarter\s*333\b/],['Sheffield',/\bsheffield\b/],['DÆMON',/\b(daemon|d mon|d aemon)\b/],
+ ['OCULUS',/\boculus\b/],['Lux Ferox',/\blux ferox\b/],
+ ['Observatorium',/\bobservatorium\b/],['Sutra du Diamant',/\b(sutra du diamant|diamond sutra)\b/],['Metylovice',/\bmetylovice\b/],['Graulhet',/\bgraulhet\b/],['forge',/\b(forge|forgeron|forging|blacksmithing)\b/],['sellerie',/\b(sellerie|saddlery)\b/],['joaillerie',/\b(joaillerie|jewellery|jewelry|goldsmithing)\b/]
+];
+function create(){return {schema:'oculus.session.v1',subject:null,lastQuestion:null,turns:[],lastCapability:null,lastEvidence:[],subjects:[],lastDocumentary:null};}
+function detectAll(q){const t=normalize(q);return entities.map(([label,re])=>({label,index:t.search(re)})).filter(e=>e.index>=0).sort((a,b)=>a.index-b.index).map(e=>e.label);}
+function detect(q){return detectAll(q)[0]||null;}
+function reference(q){
+ const t=normalize(q);
+ if(/^(?:(?:et|and) )?(?:(?:le|la|the) )?(?:premier|premiere|first)(?: sujet| one)?$/.test(t))return 0;
+ if(/^(?:(?:et|and) )?(?:(?:le|la|the) )?(?:second|seconde|deuxieme|second one|l autre|the other)(?: sujet| one)?$/.test(t))return 1;
+ return -1;
+}
+function isPersonal(q){return /\b(son|ses|sa|lui|il|his|he|him)\b/.test(normalize(q))&&/\b(formation|parcours|metiers|competences|diplome|education|career|background|skills|degree)\b/.test(normalize(q));}
+function resolve(s,q,lang){
+ const t=normalize(q),ref=reference(q);
+ if(ref>=0&&s.subjects?.length===2)return s.lastCapability==='semantic'?(lang==='fr'?'Définis ':'Define ')+s.subjects[ref]:s.subjects[ref];
+ if(detect(q)||!s.subject)return q;
+ const continuation=/^(?:(?:et|and) )?(?:pourquoi|why|comment cela|how so|quelles limites|what limitations|ses limites|its limitations|en quoi|what about that|et ensuite|and then|plus de details|more details)$/.test(t);
+ const bareTemperature=/^(?:(?:et|and)\s+)?(?:(?:à|a|at)\s+)?[+\-−.,\d][+\-−.,\deE\s]*\s*(?:kelvins?|K)\s*[?.!]*$/i.test(q.trim());
+ if(s.subject==='François Mathieu'&&isPersonal(q))return q+' François Mathieu';
+ if(continuation||(s.subject==='Landauer'&&bareTemperature))return q+' '+s.subject;
+ return q;
+}
+function analyze(s,raw,lang){
+ const rewritten=rewrite(raw,lang),q=prepare(s,raw,lang);
+ const recall=/^(?:et )?(?:tes sources|les sources de (?:cette|ta) reponse|sources de (?:cette|ta) reponse|sources citees|montre les sources|your sources|sources for (?:this|that|your) answer|show (?:me )?(?:the )?sources|cited sources)$/.test(normalize(raw));
+ if(recall)return {q,raw,intent:'evidence-recall',prior:s.lastDocumentary||null};
+ const ambiguous=reference(rewritten)>=0&&s.subjects?.length!==2||isPersonal(rewritten)&&!detect(rewritten)&&s.subject!=='François Mathieu';
+ return {q,raw,intent:ambiguous?'clarification':q!==rewritten?'contextual':'explicit'};
+}
+function remember(s,q,res){
+ if(!res)return;
+ if(res.capability==='evidence-recall')return;
+ if(['unknown','unavailable','clarification'].includes(res.state)){if(res.state==='unknown'){s.subject=null;s.subjects=[];s.lastDocumentary=null;}return;}
+ const explicit=res.subjects?.length?res.subjects:detectAll(q);
+ const subj=explicit.length>1?null:explicit[0]||(res.links||[]).some(x=>x.path==='about/'||x.path==='craft/profile/')&&'François Mathieu'||null;
+ const social=['greeting','thanks','farewell','repeat'].includes(res.state);
+ if(!social)s.subjects=explicit.length===2&&['comparison','semantic'].includes(res.state)?[...explicit]:subj?[subj]:[];
+ if(subj)s.subject=subj;
+ else if(!social)s.subject=null;
+ if(!social&&res.capability!=='evidence-recall'){
+  s.lastDocumentary=(res.documents?.length||res.excerpts?.length)?{
+   documents:(res.documents||[]).slice(0,6).map(x=>({...x})),
+   excerpts:(res.excerpts||[]).slice(0,5).map(x=>({...x}))
+  }:null;
+ }
+ s.lastQuestion=q;
+ s.lastCapability=res.capability||null;s.lastEvidence=(res.evidence||[]).map(x=>({...x}));
+ s.turns.push({question:q,subject:s.subject,state:res.state,capability:s.lastCapability});
+ if(s.turns.length>12)s.turns.shift();
+}
+function reset(s){s.subject=null;s.lastQuestion=null;s.turns.length=0;s.lastCapability=null;s.lastEvidence=[];s.subjects=[];s.lastDocumentary=null;}
+function rewrite(q,lang){
+ let s=q;const fr=lang==='fr';
+ const rules=fr?[
+  [/\b(?:co[uû]t|limite|minimal)\s+(?:thermodynamique|énergétique)\s+(?:de\s+)?(?:l['’])?effacement\b/gi,'borne de Landauer'],
+  [/\b(?:métiers|compétences)\s+(?:du créateur|de l’auteur)\b/gi,'métiers maîtrise François Mathieu'],
+  [/\b(?:biographie|curriculum vitae|cv)\b/gi,'parcours professionnel']
+ ]:[
+  [/\bminimum energy (?:cost )?(?:of|for) (?:bit )?erasure\b/gi,'Landauer bound'],
+  [/\b(?:biography|resume|curriculum vitae)\b/gi,'professional background']
+ ];
+ for(const [a,b] of rules)s=s.replace(a,b);
+ const n=normalize(s);
+ const intents=[
+  [/^(?:qui se cache derriere (?:ce site|lux ferox)|qui a concu ce portail|who is behind (?:this site|lux ferox)|who built this portal)$/,'Qui est François Mathieu ?','Who is François Mathieu?'],
+  [/^(?:comment (?:puis je |je peux )?joindre (?:l auteur|francois mathieu|lux ferox)|comment prendre contact avec (?:l auteur|francois mathieu)|how (?:can i |do i )?reach (?:the author|francois mathieu|lux ferox))$/,'Comment contacter François Mathieu ?','How can I contact François Mathieu?'],
+  [/^(?:a quoi sert cet oeil|que fait cet oeil|que fait l oeil|what does this eye do|what is this eye for)$/,'Que sais-tu réellement faire ?','What are your capabilities?'],
+  [/^(?:quels sont les livres de l auteur|quels livres as tu|what books are available here|which books did the author write)$/,'Quels ouvrages sont disponibles ?','Which books are available?']
+ ];
+ for(const [re,f,e] of intents)if(re.test(n))return fr?f:e;
+ return s;
+}
+function temperature(q){
+ const text=String(q||'');
+ const units=/\b(?:kelvins?|k)\b|\dk\b/i;
+ if(!units.test(text))return {kind:'absent'};
+ const matches=[...text.matchAll(/(?:^|[\s(])([+\-−.\d,][^\s()]*?)\s*(?:kelvins?|K)\b/gi)];
+ if(matches.length!==1)return {kind:'invalid'};
+ const m=matches[0],prefix=text.slice(0,m.index);
+ if(/(?:\d|[+\-−])\s*$/.test(prefix))return {kind:'invalid'};
+ const token=m[1].replace(/−/g,'-').replace(',','.');
+ if(!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/i.test(token))return {kind:'invalid'};
+ const value=Number(token),energy=1.380649e-23*value*Math.LN2;
+ if(!Number.isFinite(value)||value<=0||value>1e8||!Number.isFinite(energy)||energy<=0)return {kind:'invalid'};
+ return {kind:'valid',value};
+}
+function calculationIntent(q){return /\blandauer\b/.test(normalize(q))&&temperature(q).kind!=='absent';}
+function comparisonIntent(q){return /^(?:compare|comparaison|difference|differences|comparez|what is the difference|quelle est la difference|quelles sont les differences)\b/.test(normalize(q));}
+function status(lang,state,fr,en){return {state,clip:null,links:[],text:lang==='fr'?fr:en};}
+function reasoning(index,q,lang,engine){
+ const fr=lang==='fr',t=normalize(q);
+ if(!/\blandauer\b/.test(t))return null;
+ const parsed=temperature(q);
+ if(parsed.kind==='absent')return null;
+ if(parsed.kind!=='valid')return status(lang,'clarification','Température ambiguë ou hors du domaine numérique retenu : indique une seule température positive en kelvins.','Ambiguous temperature or outside the numerical scope: provide one positive temperature in kelvin.');
+ const T=parsed.value;
+ const source=index?.docs?.find(d=>d.p.route==='notes/thermodynamique-information-landauer'&&d.p.anchor==='part-1');
+ if(!source||!source.body.includes('1,380649')&&!source.body.includes('1.380649'))return status(lang,'unavailable','La source nécessaire au calcul est indisponible ou non vérifiée.','The required calculation source is unavailable or unverified.');
+ const E=1.380649e-23*T*Math.LN2;
+ const formula='E = kB × T × ln(2) = 1.380649 × 10⁻²³ × '+T+' × ln(2) = '+E.toExponential(6)+' J';
+ return {state:'reasoning',clip:null,links:[],text:fr?'Calcul de la borne idéale de Landauer pour l’effacement d’un bit classique équiprobable : '+formula+'. Ce résultat n’est pas une estimation de la consommation totale d’un ordinateur.':'Calculation of the ideal Landauer bound for erasing one equiprobable classical bit: '+formula+'. This is not an estimate of total computer energy consumption.',documents:[{title:source.p.title[lang],excerpt:source.body,path:source.p.route+'/#'+source.p.anchor,status:source.p.status?.[lang]||'',context:source.p.context?.[lang]||'',sources:source.p.sources}]};
+}
+function compare(q,lang,lookup){
+ const fr=lang==='fr',t=normalize(q);
+ if(!/^(?:compare|comparaison|difference|differences|comparez|what is the difference|quelle est la difference|quelles sont les differences)\b/.test(t))return null;
+ const match=q.match(/(?:entre\s+|between\s+|compare(?:z)?\s+)(.+?)\s+(?:et|and|avec|with|versus|vs\.?)\s+(.+?)[?.!]*$/i);
+ if(!match)return null;
+ const a=lookup(match[1]),b=lookup(match[2]);
+ if(!a?.documents?.length||!b?.documents?.length)return null;
+ const identity=d=>d.id||d.path+'|'+d.title;
+ const docs=[a.documents[0],b.documents.find(d=>identity(d)!==identity(a.documents[0]))];
+ if(!docs[1])return null;
+ return {state:'comparison',clip:null,links:[],text:fr?'Comparaison documentaire : voici les deux éléments retrouvés séparément. Ces extraits ne prouvent pas à eux seuls une équivalence, une causalité ou une supériorité.':'Documentary comparison: these two items were retrieved separately. The excerpts alone do not establish equivalence, causation or superiority.',documents:docs,groups:[{label:match[1].trim(),ids:[identity(docs[0])]},{label:match[2].trim(),ids:[identity(docs[1])]}]};
+}
+function semanticIntent(q){
+ return /^(?:(?:quel(?:s)? lien(?:s)?|quelle relation|relation|what is the relationship|what is the link|relationship|link) (?:entre|between)|(?:definis|definir|definition de|define|definition of))\b/.test(normalize(q));
+}
+function semanticAnswer(snapshot,q,lang){
+ if(!semanticIntent(q))return null;
+ const fr=lang==='fr',t=normalize(q);
+ const lookup=s=>{
+  const term=s.replace(/^(?:le|la|les|l|un|une|des|the|a|an)\s+/,'');
+  return snapshot.graph.nodes.filter(n=>[n.label[lang],...n.aliases[lang]].some(x=>normalize(x)===term));
+ };
+ const card=id=>snapshot.cards.find(c=>c.id===id);
+ const pair=t.match(/(?:entre|between)\s+(.+?)\s+(?:et|and)\s+(.+)$/);
+ if(pair){
+  const a=lookup(pair[1]),b=lookup(pair[2]);
+  if(a.length!==1||b.length!==1||a[0].id===b[0].id)return status(lang,'clarification','Précise deux concepts distincts du graphe documentaire.','Specify two distinct concepts from the documentary graph.');
+  const edges=snapshot.graph.edges.filter(e=>(e.from===a[0].id&&e.to===b[0].id)||(e.to===a[0].id&&e.from===b[0].id));
+  if(!edges.length)return status(lang,'clarification','Aucune relation directe documentée entre ces concepts. Cela ne démontre pas une absence de relation réelle.','No direct documented relation between these concepts. This does not establish absence of a real relationship.');
+  return {state:'semantic',clip:null,links:[],subjects:[a[0].label[lang],b[0].label[lang]],text:(fr?'Relation éditoriale documentée (pas une inférence causale) : ':'Documented editorial relation (not causal inference): ')+edges.map(e=>e.statement[lang]).join(' '),excerpts:[...new Set(edges.map(e=>e.evidence))].map(card)};
+ }
+ const nodes=lookup(t.replace(/^(?:definis|definir|definition de|define|definition of)\s+/,''));
+ if(nodes.length!==1)return null;
+ const n=nodes[0];
+ return {state:'semantic',clip:null,links:[],subjects:[n.label[lang]],text:(fr?'Concept documenté : ':'Documented concept: ')+n.label[lang]+(fr?'. Voici ses passages de référence.':'. Here are its reference excerpts.'),excerpts:n.cards.map(card)};
+}
+
+// Bridge reviewed educational cards back to the exact public corpus record.
+// Never substitute an educational card when the two projections disagree.
+function cardDocument(card,index,lang){
+ if(!card||typeof card.id!=='string')return null;
+ const id=card.id.toLowerCase().replace(/-(0)(\d)$/,'-$2');
+ const d=index?.docs?.find(x=>x.p.id===id);
+ if(!d||d.p.route+'/#'+d.p.anchor!==card.path||
+  !['fr','en'].every(l=>d.p.text[l]===card.text?.[l]&&d.p.title[l]===card.heading?.[l])||
+  !Array.isArray(card.references)||d.p.sources.length!==card.references.length||d.p.sources.some((r,i)=>r.title!==card.references[i].title||r.url!==card.references[i].url))return null;
+ return {id:d.p.id,title:d.p.title[lang],excerpt:d.body,path:card.path,status:d.p.status?.[lang]||'',
+  context:d.p.context?.[lang]||'',sources:d.p.sources,limits:card.limits[lang],educationalCard:card.id,
+  span:{start:0,end:d.body.length,focus:null}};
+}
+function exactConceptQuery(q){
+ return normalize(q).replace(/^(?:(?:explique|expliquez|definis|definir|definition de|qu est ce que|c est quoi|explain|define|what is|what are)\s+)/,'')
+  .replace(/^(?:le|la|les|l|un|une|des|the|a|an)\s+/,'');
+}
+function docIdentity(d){return d.id||d.path+'|'+d.title;}
+function evidenceComposition(snapshot,index,q,lang,base){
+ if(!snapshot?.compose||!snapshot.find||!index)return base;
+ const fr=lang==='fr',concept=exactConceptQuery(q);
+ const exact=snapshot.find(concept,lang);
+ const direct=snapshot.compose(q,lang);
+ const resolved=exact.length===1?snapshot.compose(concept,lang):null;
+ const cards=[...(direct?.evidence||[]),...(resolved?.evidence||[])];
+ const checked=[...new Map(cards.map(c=>[c.id,c])).values()].map(c=>cardDocument(c,index,lang)).filter(Boolean);
+ const original=base?.documents||[];
+ const existing=new Set(original.map(docIdentity)),overlap=checked.some(d=>existing.has(docIdentity(d)));
+ // No free-form fallback from keyword matches: require a verified overlap or a complete reviewed concept.
+ if(!overlap&&exact.length!==1)return base;
+ if(!checked.length)return base;
+ const byId=new Map(checked.map(d=>[docIdentity(d),d]));
+ const allowed=new Set(exact.length===1?exact[0].cards:[]);
+ const docs=original.map(d=>{const c=byId.get(docIdentity(d));return c?{...d,limits:c.limits,educationalCard:c.educationalCard}:d;});
+ for(const d of checked){
+  if(docs.length>=5)break;
+  // Expansion is restricted to curated concept cards; broad memory search only enriches existing evidence.
+  if(!existing.has(docIdentity(d))&&allowed.has(d.educationalCard)){docs.push(d);existing.add(docIdentity(d));}
+ }
+ if(!docs.length)return base;
+ return {...(base||{state:'documentary',clip:null,links:[],text:fr?'Concept documenté : extraits de référence.':'Documented concept: reference excerpts.'}),
+  documents:docs,integration:{memory:docs.filter(d=>d.educationalCard).map(d=>d.educationalCard),concepts:exact.map(n=>n.id),scope:'curated-extractive'}};
+}
+// A bounded, explicit two-clause request may retrieve both subjects independently.
+// Preserve the original ranking, add at most one new excerpt per clause; no inferred relation.
+function composeClauses(q,base,lookup,lang){
+ if(!base?.documents?.length||base.documents.length>3)return base;
+ const m=String(q).match(/^(.{12,150}?)\s+(?:;\s*|(?:et|and)\s+(?:comment|pourquoi|quel(?:le|les|s)?|what|how|why)\s+)(.{8,150})[?.!]*$/i);
+ if(!m)return base;
+ const docs=[...base.documents],seen=new Set(docs.map(docIdentity)),groups=[];
+ for(const part of [m[1],m[2]]){
+  const found=lookup(part.trim());
+  const d=found?.documents?.[0];
+  if(!d)continue;
+  const id=docIdentity(d);if(!seen.has(id)){docs.push(d);seen.add(id);}
+  groups.push({label:part.trim(),ids:[id]});
+ }
+ if(groups.length!==2||groups[0].ids[0]===groups[1].ids[0])return base;
+ return {...base,documents:docs,groups,text:base.text+(lang==='fr'?' Deux sous-questions ont été recherchées séparément ; les extraits ne démontrent pas de lien causal.':' Two subquestions were searched separately; the excerpts do not establish causation.')};
+}
+
+// NEXUS: one bounded dispatcher; no autonomous tools, network or model activation.
+function prepare(s,raw,lang){return rewrite(resolve(s,rewrite(raw,lang),lang),lang);}
+function evidence(res,lang){
+ const label=x=>typeof x==='string'?x:(x?.[lang]||'');
+ return [
+  ...(res.documents||[]).map(x=>({kind:'document-excerpt',id:x.id||null,path:x.path,status:label(x.status),context:label(x.context),educationalCard:x.educationalCard||null})),
+  ...(res.excerpts||[]).map(x=>({kind:'educational-excerpt',path:x.path,status:label(x.status),context:label(x.context)})),
+  ...(res.links||[]).map(x=>({kind:'navigation',path:x.path,status:'',context:''}))
+ ];
+}
+const registry=Object.freeze([
+ {id:'calculation',async run(c){
+  if(!calculationIntent(c.q))return null;
+  const parsed=temperature(c.q);
+  return reasoning(parsed.kind==='valid'?await c.index():null,c.q,c.lang);
+ }},
+ {id:'console',run:c=>c.console(c.q)},
+ {id:'semantic',async run(c){
+  if(!semanticIntent(c.q)||!c.loadSemantic)return null;
+  const snapshot=await c.snapshot();
+  if(!snapshot)return c.unavailable();
+  return semanticAnswer(snapshot,c.q,c.lang);
+ }},
+ {id:'comparison',async run(c){
+  if(!comparisonIntent(c.q))return null;
+  const index=await c.index();
+  if(!index)return c.unavailable();
+  return compare(c.q,c.lang,q=>c.retrieve(index,q))||status(c.lang,'clarification','Je ne dispose pas de deux extraits distincts pour cette comparaison. Précise les deux sujets.','I do not have two distinct excerpts for this comparison. Specify both subjects.');
+ }},
+ {id:'documentary',async run(c){
+  const basic=c.basic();
+  if(!['unknown','route','book'].includes(basic.state))return null;
+  const index=await c.index();
+  if(!index)return basic.state==='unknown'?c.unavailable():null;
+  const found=c.retrieve(index,c.q);
+  if(found){
+   const composed=composeClauses(c.q,found,q=>c.retrieve(index,q),c.lang);
+   if(c.loadSemantic&&composed.documents?.some(d=>d.path.startsWith('notes/'))){
+    const snapshot=await c.snapshot();return evidenceComposition(snapshot,index,c.q,c.lang,composed);
+   }
+   return composed;
+  }
+  // Exact reviewed definitions may be recovered without a successful lexical match.
+  if(c.loadSemantic&&semanticIntent(c.q)){
+   const snapshot=await c.snapshot(),result=evidenceComposition(snapshot,index,c.q,c.lang,null);
+   if(result)return result;
+  }
+  // Navigation is not an answer to a specific unsupported numerical factual request.
+  const q=normalize(c.q),specific=/\b\d+\b/.test(q)&&/\b(?:exact|exacte|exactement|precis|precise|combien|nombre|how many|how much|count|date|edition|numero|number|unpublished|inedit|publie|published)\b/.test(q);
+  if(specific&&['route','book'].includes(basic.state))return {...status(c.lang,'unknown','Aucun passage ne confirme cette information précise. Les liens suivants sont des pistes de navigation, pas une réponse documentée.','No passage confirms this specific information. The following links are navigation suggestions, not a documented answer.'),links:basic.links||[]};
+  return null;
+ }},
+ {id:'persona',run:c=>c.basic()}
+].map(Object.freeze));
+async function dispatch({q,lang,console,answer,loadIndex,retrieve,loadSemantic,plan,isCurrent=()=>true}){
+ if(!isCurrent())return null;
+ if(plan?.intent==='evidence-recall'){
+  const prior=plan.prior;
+  const result=prior?{state:'documentary',clip:null,links:[],text:lang==='fr'?'Sources et extraits de la réponse documentaire précédente, sans nouvelle recherche.':'Sources and excerpts from the preceding documentary response, without a new search.',...prior}:status(lang,'clarification','Aucune réponse documentaire précédente à citer.','No preceding documentary response to cite.');
+  return {...result,capability:'evidence-recall',evidence:evidence(result,lang)};
+ }
+ if(plan?.intent==='clarification')return {...status(lang,'clarification','À quel sujet fais-tu référence ?','Which subject are you referring to?'),capability:'context',evidence:[]};
+ let basic,indexPromise,snapshotPromise;
+ const c={q,lang,console,retrieve,loadSemantic,snapshot:()=>snapshotPromise??(snapshotPromise=Promise.resolve().then(loadSemantic).catch(()=>null)),basic:()=>basic??(basic=answer(q)),index:()=>indexPromise??(indexPromise=Promise.resolve().then(loadIndex).catch(()=>null)),
+ unavailable:()=>status(lang,'unavailable','Le corpus documentaire est indisponible ou non vérifié. Je ne peux pas compléter cette réponse.','The documentary corpus is unavailable or unverified. I cannot complete this answer.')};
+ for(const entry of registry){
+  if(!isCurrent())return null;
+  const result=await entry.run(c);
+  if(!isCurrent())return null;
+  if(result)return {...result,capability:entry.id,evidence:evidence(result,lang)};
+ }
+ return null;
+}
+function capabilities(){return registry.map(x=>x.id);}
+const api={create,detect,resolve,remember,reset,rewrite,reasoning,compare,temperature,prepare,dispatch,capabilities,analyze,detectAll,semanticAnswer,semanticIntent,cardDocument,evidenceComposition,composeClauses};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.OculusCognition=api;
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+
+======================================================================
+assistant-engine.js
+https://github.com/crowleycoofficial-ops/crowleycoofficial-ops.github.io/blob/e19e25eb5e7253c0ba4055406973bb3221b469de/assistant-engine.js
+======================================================================
+/* RETRIEVALIS: local inverted lexical + sparse cosine retrieval, RRF; no remote requests. */
+(function(root){
+'use strict';
+const stop=new Set('a au aux avec ce ces cet cette dans de des du elle en est et eux il ils je la le les leur lui ma mais me mes mon ne nos notre nous on ou par pas pour qu que quel quelle quels quelles qui sa se ses si son sur ta te tes ton tu un une vos votre vous y d l s c n m t j plus ca comment pourquoi quand quoi combien savoir peux peut faut fait entre comme dont quelles what which when where why how who is are was were do does did have has had can could would should the of to in on at for from by as and or an it its be been this that those these their they we you your about tell me explain know much many'.split(' '));
+function norm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae');}
+function rawTokens(s){return norm(s).match(/[a-z0-9]+/g)||[];}
+function tokens(s){return rawTokens(s).filter(t=>(t.length>1||/^\d$/.test(t))&&!stop.has(t));}
+const aliases=[['fouet','fouets','whip','whips','whipmaking'],['forge','forgeron','forgerons','forging','blacksmith','blacksmiths'],['taillanderie','taillandier','edge-tool','toolmaking'],['cuir','leather','maroquinerie','leatherwork','leather goods'],['sellerie','saddle','saddlery','selles','selle','harnachement','horse tack'],['joaillerie','jewellery','jewelry','orfèvrerie','goldsmithing'],['gravure','engraving','printmaking'],['sculpture','sculptures'],['verrerie','glassmaking','glassworking','verre','glass'],['céramique','ceramique','ceramics','ceramic','poterie','pottery'],['réfractaire','refractaire','refractory','refractories'],['thermodynamique','thermodynamics'],['borne','bound'],['diamant','diamond'],['conservation','preservation'],['intelligence','intelligence'],['daemon','dæmon'],['créateur','createur','auteur','author','creator','fondateur','founder'],['parcours','carrière','carriere','career','biographie','biography'],['projet','projets','project','projects'],['source','sources','référence','références','reference','references']];
+// Generic bilingual vocabulary, independent of benchmark question wording.
+aliases.push(['formation','education','training','qualification'],['diplome','degree','diploma'],['archive','archives','records'],['mesure','measurement','measurements'],['incertitude','uncertainty'],['donnees','data'],['manquant','manquante','manquantes','missing','absent','absence'],['moyenne','mean','average'],['mediane','median'],['valeur atypique','outlier','valeur extreme'],['signature','signatures'],['preuve','evidence','proof'],['reproductibilite','reproducibility','replication'],['simulation','simulations','numerical experiment','experience numerique'],['metrologie','metrology'],['patrimoine','heritage'],['inventaire','inventory','accession'],['calcul','calculation','computation'],['provenance','provenance'],['publication','publications','publishing'],['texte integral','full text','full-text'],['conservation','preservation'],['cryptographie','cryptography']);
+const aliasMap=new Map(),phrases=[];
+for(const group of aliases){
+ const variants=[...new Set(group.map(x=>rawTokens(x).join(' ')))];
+ // Merge overlapping groups rather than silently overwrite earlier aliases.
+ const merged=new Set(variants);
+ for(const t of variants)for(const x of aliasMap.get(t)||[])merged.add(x);
+ for(const t of merged)aliasMap.set(t,merged);
+}
+for(const t of aliasMap.keys())if(t.includes(' '))phrases.push(t.split(' '));
+phrases.sort((a,b)=>b.length-a.length||a.join(' ').localeCompare(b.join(' ')));
+function concepts(s){
+ const raw=rawTokens(s),out=[];
+ for(let i=0;i<raw.length;i++){
+  const phrase=phrases.find(p=>p.every((t,j)=>raw[i+j]===t));
+  if(phrase){out.push(phrase.join(' '));i+=phrase.length-1;continue;}
+  const t=raw[i];if((t.length>1||/^\d$/.test(t))&&!stop.has(t))out.push(t);
+ }
+ return out;
+}
+function variants(t){
+ const set=new Set([t,...(aliasMap.get(t)||[])]);
+ if(!t.includes(' ')&&t.length>4&&t.endsWith('s'))set.add(t.slice(0,-1));
+ if(!t.includes(' ')&&t.length>3&&!/\d/.test(t))set.add(t+'s');
+ return [...set];
+}
+function sentenceUnits(s,lang,segmenter){
+ const parts=segmenter?[...segmenter.segment(s)].map(x=>({text:x.segment,start:x.index})):null;
+ const units=[];
+ if(parts){for(const p of parts){const text=p.text.trim();if(text){const start=p.start+p.text.indexOf(text);units.push({text,start,end:start+text.length,terms:counts(concepts(text))});}}}
+ else {let cursor=0;for(const part of s.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ö])/u)){const text=part.trim(),at=s.indexOf(part,cursor);cursor=at+part.length;if(text){const start=at+part.indexOf(text);units.push({text,start,end:start+text.length,terms:counts(concepts(text))});}}}
+ return units;
+}
+function counts(list){const m=new Map();for(const t of list)m.set(t,(m.get(t)||0)+1);return m;}
+function occurrences(map,group){let n=0;for(const t of group)n+=map.get(t)||0;return n;}
+function makeIndex(payload,lang='fr'){
+ if(payload.schema_version!=='1.0'||payload.mode!=='extractive'||!Array.isArray(payload.passages)||!['fr','en'].includes(lang))throw Error('Invalid corpus');
+ const other=lang==='fr'?'en':'fr',postings=new Map(),seen=new Set();
+ const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter(lang,{granularity:'sentence'}):null;
+ const docs=payload.passages.map((p,i)=>{
+  const title=p.title[lang],body=p.text[lang],context=p.context?.[lang]||'';
+  if(typeof p.id!=='string'||seen.has(p.id)||typeof title!=='string'||typeof body!=='string'||!title||!body||!/^[a-z0-9/-]+$/.test(p.route)||!/^[a-z0-9-]*$/.test(p.anchor)||!Array.isArray(p.sources)||p.sources.some(s=>!/^https:\/\//.test(s.url)))throw Error('Invalid passage');
+  seen.add(p.id);
+  const titleTokens=concepts(title),bodyTokens=concepts(body),contextTokens=concepts(context);
+  const primary={title:counts(titleTokens),body:counts(bodyTokens),context:counts(contextTokens),id:counts(concepts(p.id))};
+  const secondary={title:counts(p.title[other]===title?[]:concepts(p.title[other])),body:counts(p.text[other]===body?[]:concepts(p.text[other])),context:counts(p.context?.[other]===context?[]:concepts(p.context?.[other]))};
+  const terms=new Set([...Object.values(primary),...Object.values(secondary)].flatMap(m=>[...m.keys()]));
+  for(const t of terms){let set=postings.get(t);if(!set)postings.set(t,set=new Set());set.add(i);}
+  const units=sentenceUnits(body,lang,segmenter);
+  return {p,title,body,context,head:tokens(title+' '+context),bodyTokens,sentences:units.map(u=>u.text),units,primary,secondary,terms};
+ });
+ const avg=docs.reduce((n,d)=>n+d.bodyTokens.length,0)/Math.max(1,docs.length);
+ const weight=t=>Math.log(1+(docs.length-(postings.get(t)?.size||0)+.5)/((postings.get(t)?.size||0)+.5));
+ // Sparse vector: weighted term presence. Store norm once rather than scan the corpus per query.
+ for(const d of docs){
+  d.vectorNorm=Math.sqrt([...d.terms].reduce((n,t)=>n+weight(t)**2,0))||1;
+ }
+ return {docs,avg,lang,postings,weight};
+}
+const requestWords=new Set('explique expliquer expliquez presenter presente presentez parle parlez documente documenter organise organisee organisees organises organised organized organisation description decrire tell describe explain really reellement quelle quel quelles quels what which indique mentionne rapporte reported listed corpus question document article'.split(' '));
+function searchFlat(index,question,kind='',limit=4,options={}){
+ const {docs,avg,postings,weight}=index;
+ const query=[...new Set(concepts(question).filter(t=>!options.focused||!requestWords.has(t)))].slice(0,32);
+ if(!query.length)return {status:'empty',results:[],terms:query};
+ const entries=query.map(term=>{
+  const group=variants(term),hits=new Set();
+  for(const t of group)for(const i of postings.get(t)||[])hits.add(i);
+  return {term,group,hits,idf:Math.log(1+(docs.length-hits.size+.5)/(hits.size+.5))};
+ });
+ const active=entries.filter(x=>x.hits.size),ignored=entries.filter(x=>!x.hits.size).map(x=>x.term);
+ const fail=()=>({status:'no-match',results:[],terms:query,ignored});
+ if(!active.length)return fail();
+ // A stated fictional or nonexistent referent is not evidence that it is covered.
+ // Known fictional subjects remain searchable; unknown distinguishing words require abstention.
+ const fictional=/\b(?:ficti(?:f|fs|ve|ves|onal|tious)|imaginaire?s?|imaginary|inexistant(?:e|es|s)?|nonexistent|invent(?:ed|e|ee|es|ees))\b/;
+ const qualifiers=new Set(['fictif','fictifs','fictive','fictives','fictional','fictitious','imaginaire','imaginaires','imaginary','inexistant','inexistante','inexistants','inexistantes','nonexistent','invented','invente','inventee','inventes','inventees']);
+ if(options.focused&&fictional.test(norm(question))&&ignored.some(t=>!qualifiers.has(t)))return fail();
+ // Explicit numeric references cannot be silently ignored. Protect multi-part identifiers.
+ const numeric=entries.filter(e=>/^\d+$/.test(e.term));
+ if(options.focused&&numeric.some(e=>!e.hits.size))return fail();
+ const anchors=options.focused?[...numeric]:[];
+ if(options.focused){
+  for(const e of numeric){
+   const prev=entries[entries.indexOf(e)-1];
+   // A proper named or conventional identifier adjacent to a number is not interchangeable.
+   if(prev&&!/^\d+$/.test(prev.term)&&(/^(carter|rfc|fips|met|lf|lab|not)$/.test(prev.term)||new RegExp('\\b'+prev.term.replace(/[^a-z0-9 ]/g,'')+'\\s+'+e.term+'\\b','i').test(question)&&prev.hits.size<=Math.max(5,docs.length*.05))){
+    if(!prev.hits.size)return fail();anchors.push(prev);
+   }
+  }
+  // Rare capitalized proper-name anchors prevent unrelated places from dominating.
+  const proper=active.filter(e=>/^[a-z][a-z]+$/.test(e.term)&&e.hits.size<=Math.max(3,docs.length*.05)&&new RegExp('\\b'+e.term[0].toUpperCase()+e.term.slice(1)+'\\b').test(String(question).normalize('NFD').replace(/[\u0300-\u036f]/g,'')));
+  if(proper.length===1&&active.length>1)anchors.push(proper[0]);
+ }
+ const candidates=new Set();for(const e of active)for(const i of e.hits)candidates.add(i);
+ const ranked=[];
+ const qNorm=Math.sqrt(entries.reduce((n,e)=>n+e.idf**2,0))||1;
+ for(const i of candidates){
+  const d=docs[i];if(kind&&d.p.kind!==kind||anchors.some(e=>!e.hits.has(i)))continue;
+  let score=0,matched=0,headHits=0,dot=0,bodyHits=0;
+  for(const e of active){
+   if(!e.hits.has(i))continue;
+   matched++;
+   const a=occurrences(d.primary.title,e.group),b=occurrences(d.primary.body,e.group),c=occurrences(d.primary.context,e.group),id=occurrences(d.primary.id,e.group);
+   const aa=occurrences(d.secondary.title,e.group),bb=occurrences(d.secondary.body,e.group),cc=occurrences(d.secondary.context,e.group);
+   const tf=b+2.6*a+.18*c+1.5*id+.7*bb+1.7*aa+.12*cc;
+   if(a||aa)headHits++;if(b||bb||a||aa||id)bodyHits++;
+   score+=e.idf*(tf*2.2)/(tf+1.2*(.35+.65*d.bodyTokens.length/Math.max(1,avg)));
+   const best=Math.max(...e.group.filter(t=>d.terms.has(t)).map(t=>weight(t)),0);
+   dot+=e.idf*best;
+  }
+  const coverage=matched/query.length;
+  // Coverage includes absent query terms. One generic shared context alone is insufficient.
+  if(!bodyHits||coverage<(query.length>=4?.25:.5)||score<.8)continue;
+  if(query.length>=3&&matched<2)continue;
+  ranked.push({d,score:score*(.5+coverage)+headHits*.4,vector:dot/(qNorm*d.vectorNorm),matched,coverage});
+ }
+ const order=(key)=>(a,b)=>b[key]-a[key]||a.d.p.id.localeCompare(b.d.p.id);
+ ranked.sort(order('score'));
+ if(!ranked.length)return fail();
+ const top=ranked[0].score,eligible=ranked.filter(x=>x.score>=top*.35);
+ const vr=[...eligible].sort(order('vector')),lr=new Map(eligible.map((x,i)=>[x.d.p.id,i+1])),sr=new Map(vr.map((x,i)=>[x.d.p.id,i+1]));
+ for(const x of eligible)x.fused=1/(30+lr.get(x.d.p.id))+.65/(30+sr.get(x.d.p.id));
+ eligible.sort(options.lexicalOnly?order('score'):order('fused'));
+ // Search indexed sentence units within ranked parents; never synthesize or align languages by guess.
+ // The best child is a locator, not an independent document or proof.
+ const evidenceSeen=new Set(),results=[];
+ for(const x of eligible){
+  const key=x.d.p.evidence_key||x.d.p.id;
+  if(evidenceSeen.has(key))continue;
+  const sentenceScores=x.d.units.map((u,i)=>({i,score:active.reduce((n,e)=>n+(occurrences(u.terms,e.group)>0?e.idf:0),0)}));
+  const best=sentenceScores.reduce((a,b)=>b.score>a.score?b:a,{i:0,score:-1});
+  // Return a bounded, contiguous window from the actual parent, with exact offsets.
+  // If only title/other language matched, do not claim a precise supporting sentence.
+  const units=x.d.units;
+  const start=Math.max(0,best.i-1),end=Math.min(units.length-1,best.i+1);
+  const from=units[start]?.start??0,to=units[end]?.end??x.d.body.length;
+  const excerpt=x.d.body.slice(from,to);
+  const focus=best.score>0?{start:units[best.i].start,end:units[best.i].end}:null;
+  results.push({p:x.d.p,excerpt,span:{start:from,end:to,focus},score:x.score,vectorScore:x.vector,rrfScore:x.fused,matched:x.matched,coverage:x.coverage});
+  evidenceSeen.add(key);
+  if(results.length>=Math.min(8,Math.max(1,limit)))break;
+ }
+ return {status:results[0].coverage<.65?'partial':'matched',results,terms:query,ignored};
+}
+// Maintain independent corpus statistics for heterogeneous catalogue metadata.
+// Existing documentary passages and museum notices remain one public corpus and one API.
+function createIndex(payload,lang='fr'){
+ if(payload.schema_version!=='1.0'||payload.mode!=='extractive'||!Array.isArray(payload.passages)||!['fr','en'].includes(lang))throw Error('Invalid corpus');
+ if(new Set(payload.passages.map(p=>p.id)).size!==payload.passages.length)throw Error('Duplicate passage identity');
+ const core=makeIndex({...payload,passages:payload.passages.filter(p=>p.kind!=='museum')},lang);
+ const museum=makeIndex({...payload,passages:payload.passages.filter(p=>p.kind==='museum')},lang);
+ return {...core,docs:[...core.docs,...museum.docs],core,museum};
+}
+function accessionHits(index,question){
+ const q=' '+rawTokens(question).join(' ')+' ';
+ return index.docs.filter(d=>{
+  const id=rawTokens(d.p.inventory||'').join(' ');
+  // Short plain integers alone are too ambiguous for accession detection.
+  return id.length>=4&&/\d/.test(id)&&(/\D/.test(id)||q.trim()===id||/\b(inventaire|inventory|accession)\b/.test(norm(question)))&&q.includes(' '+id+' ');
+ });
+}
+function search(index,question,kind='',limit=4,options={}){
+ if(!index.core||!index.museum)return searchFlat(index,question,kind,limit,options);
+ if(kind==='museum')return searchFlat(index.museum,question,kind,limit,options);
+ const core=searchFlat(index.core,question,kind,limit,options);
+ if(kind||!index.museum.docs.length)return core;
+ const metadataIntent=/\b(notice(?:s)? museale(?:s)?|fiche(?:s)? de collection|catalogue museal|museum (?:record|catalogue|catalog|object|accession)|(?:numero d )?inventaire|inventory|accession)\b/.test(norm(question).replace(/[^a-z0-9]+/g,' '));
+ const exact=accessionHits(index.museum,question);
+ if(!metadataIntent&&!exact.length)return core;
+ // Do not turn a speculative or invented subject into evidence by broadening the lane.
+ if(/\b(?:ficti(?:f|fs|ve|ves|onal|tious)|imaginaire?s?|imaginary|inexistant(?:e|es|s)?|nonexistent|invent(?:ed|e|ee|es|ees))\b/.test(norm(question)))return core;
+ let extra=searchFlat(index.museum,question,'museum',limit,options);
+ if(exact.length){
+  const found=[];
+  for(const d of exact){
+   const r=searchFlat(index.museum,d.p.inventory,'museum',8,options);
+   const item=r.results.find(x=>x.p.id===d.p.id);
+   if(item)found.push(item);
+  }
+  if(found.length)extra={status:core.status==='matched'?'matched':'partial',results:found,terms:core.terms,ignored:core.ignored};
+ }else extra={...extra,results:extra.results.filter(r=>r.coverage>=.65)};
+ if(!extra.results.length)return core;
+ const max=Math.min(8,Math.max(1,limit));
+ // Retain the leading historical passage, then show the explicitly requested catalogue evidence.
+ const results=core.results.length?[core.results[0],...extra.results,...core.results.slice(1)].slice(0,max):extra.results.slice(0,max);
+ return {...core,status:core.results.length?core.status:'partial',results};
+}
+const api={norm,tokens,createIndex,search};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.LFDocumentary=api;
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+
+======================================================================
+oculus-remote.test.cjs
+https://github.com/crowleycoofficial-ops/crowleycoofficial-ops.github.io/blob/e19e25eb5e7253c0ba4055406973bb3221b469de/oculus-remote.test.cjs
+======================================================================
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const R=require('./oculus-remote.js');
+const q='LF-NOT-013';
+const path='notes/metrologie-incertitudes/#part-2', id='lf-not-013-2';
+const health={service:'oculus-nexus',version:'0.6.0',remoteConfigured:true,gatewayReady:true,availability:'configuration-only',candidates:[{id:'groq-gpt-oss',model:'openai/gpt-oss-120b',state:'configured-unverified'}]};
+const source={id,title:'Example',url:'https://crowleycoofficial-ops.github.io/fr/'+path,status:'editorial-synthesis',limits:'Synthetic example',version:'1.0'};
+const draft={mode:'draft',status:'unverified-draft',displayAsVerified:false,candidate:'groq-gpt-oss',audit:{semanticVerification:false},claims:[{text:'Exemple.',citations:[id]}],sources:[source]};
+test('neural offer depends on a valid raw question, not local results',()=>{
+ assert.equal(R.eligible(q),true);
+ assert.equal(R.eligible(q,{capability:'documentary',documents:[]}),true);
+ assert.equal(R.eligible(q,{capability:'unknown'}),true);
+ assert.equal(R.eligible(''),false);assert.equal(R.eligible(' '.repeat(5)),false);assert.equal(R.eligible('x'.repeat(181)),false);
+});
+test('health must report exact staged configuration and gateway readiness',()=>{assert.equal(R.healthOK(health),true);assert.equal(R.healthOK({...health,gatewayReady:false}),false);assert.equal(R.healthOK({...health,version:'0.5.0'}),false);});
+test('remote draft must remain unverified and use pinned source URLs',()=>{assert.equal(R.draftOK(draft,'fr'),true);assert.equal(R.draftOK({...draft,displayAsVerified:true},'fr'),false);assert.equal(R.draftOK({...draft,sources:[{...source,url:'javascript:alert(1)'}]},'fr'),false);assert.equal(R.draftOK({...draft,claims:[{text:'x',citations:['fake']}]},'fr'),false);});
+test('one opt-in query only, no history or third-party evidence text',async()=>{const calls=[];const d=await R.requestDraft(q,'fr',{signal:new AbortController().signal,challenge:async()=>{calls.push('challenge');return 'fixture';},fetcher:async(url,options)=>{calls.push(url);assert.equal(options.credentials,'omit');if(url.endsWith('/health'))return Response.json(health);assert.deepEqual(JSON.parse(options.body),{question:q,lang:'fr',consent:true,candidate:'groq-gpt-oss',turnstile:'fixture'});return Response.json(draft);}});assert.equal(d.mode,'draft');assert.deepEqual(calls,[R.WORKER+'/health','challenge',R.WORKER+'/v1/draft']);});
+test('inactive health never loads challenge or posts query',async()=>{let calls=0;const d=await R.requestDraft(q,'fr',{signal:new AbortController().signal,challenge:()=>{throw Error('no challenge');},fetcher:async()=>{calls++;return Response.json({...health,remoteConfigured:false});}});assert.equal(d.mode,'local');assert.equal(calls,1);});
+test('failed challenge never posts query',async()=>{let calls=0;const d=await R.requestDraft(q,'fr',{signal:new AbortController().signal,challenge:()=>{throw Error('fail');},fetcher:async()=>{calls++;return Response.json(health);}});assert.equal(d.mode,'local');assert.equal(calls,1);});
+test('built bilingual page includes local bridge, no automatic external script',()=>{for(const l of ['fr','en']){const html=fs.readFileSync('site/'+l+'/index.html','utf8');assert.match(html,/data-oculus-remote="" hidden/);assert.match(html,/oculus-remote\.js\?v=/);assert.doesNotMatch(html,/<script[^>]+challenges\.cloudflare\.com/);assert.match(html,/data-remote-run/);}assert.equal(fs.readFileSync('site/oculus-remote.js','utf8'),fs.readFileSync('oculus-remote.js','utf8'));});
+
+test('visitor regression: Whitworth and metrology notes do not block approved neural synthesis',()=>{
+ const question='Explique les incertitudes en métrologie.';
+ const mixed={capability:'documentary',documents:[
+  {id:'outside',path:'craft/precision-machining/#history-precision-machining-3'},
+  {id:'lf-not-013-2',path:'notes/metrologie-incertitudes/#part-2'},
+  {id:'lf-not-013-3',path:'notes/metrologie-incertitudes/#part-3'}
+ ]};
+ assert.equal(R.eligible(question,mixed),true);
+ assert.equal(R.eligible(question,{...mixed,documents:mixed.documents.slice(0,1)}),true);
+});
+test('real built corpus: metrology query provides at least one approved neural source',async()=>{
+ const E=require('./assistant-engine.js'),G=require('./oculus-guide.js'),O=require('./oculus-cognition.js');
+ const corpus=JSON.parse(fs.readFileSync('site/assistant-corpus.json','utf8'));
+ const catalogue=JSON.parse(fs.readFileSync('site/catalogue.json','utf8'));
+ const q='Explique les incertitudes en métrologie.',lang='fr',index=E.createIndex(corpus,lang),records=G.catalogue(catalogue,lang);
+ const plan=O.analyze(O.create(),q,lang);
+ const result=await O.dispatch({q:plan.q,lang,plan,console:()=>null,answer:x=>G.answer(records,x,lang),loadIndex:()=>index,retrieve:(i,x)=>G.retrieve(i,x,lang,E)});
+ assert.equal(plan.q,q);
+ assert.equal(result.capability,'documentary');
+ assert.ok(result.documents.some(x=>x.path==='notes/metrologie-incertitudes/#part-2'));
+ assert.equal(R.eligible(q,result),true);
+});
+test('mixed source question sends only raw query; never client source excerpts',async()=>{
+ const question='Explique les incertitudes en métrologie.';
+ const res=await R.requestDraft(question,'fr',{signal:new AbortController().signal,challenge:async()=> 'fixture',fetcher:async(url,options)=>{
+  if(url.endsWith('/health'))return Response.json(health);
+  assert.deepEqual(JSON.parse(options.body),{question,lang:'fr',consent:true,candidate:'groq-gpt-oss',turnstile:'fixture'});
+  return Response.json(draft);
+ }});
+ assert.equal(res.mode,'draft');
+});
+
+test('visitor regression: long metrology question can reach neural mode despite irrelevant Substack hits',async()=>{
+ const question="Pourquoi une mesure comportant six décimales peut-elle être moins fiable qu'une mesure comportant deux décimales ? Relie précision, étalonnage et incertitude.";
+ const local={capability:'documentary',documents:[
+ {id:'substack-8c1dc5824a834a30f4ee',path:'notes/substack/substack-8c1dc5824a834a30f4ee/'},
+ {id:'substack-14aa7772b7ae3d231d74',path:'notes/substack/substack-14aa7772b7ae3d231d74/'},
+ {id:'substack-5bd0133abf738274aa68',path:'notes/substack/substack-5bd0133abf738274aa68/'}
+ ]};
+ assert.equal(R.eligible(question,local),true);assert.equal(R.eligible(question),true);
+ let calls=0;
+ const response=await R.requestDraft(question,'fr',{signal:new AbortController().signal,challenge:async()=> 'fixture',fetcher:async(url,options)=>{
+  calls++;if(url.endsWith('/health'))return Response.json(health);
+  assert.deepEqual(JSON.parse(options.body),{question,lang:'fr',consent:true,candidate:'groq-gpt-oss',turnstile:'fixture'});
+  return Response.json(draft);
+ }});
+ assert.equal(response.mode,'draft');assert.equal(calls,2);
+});
+test('known server abstention and quota codes survive bridge, arbitrary text does not',async()=>{
+ for(const reason of ['insufficient-evidence','quota','<script>arbitrary</script>']){
+  const d=await R.requestDraft(q,'fr',{signal:new AbortController().signal,challenge:async()=> 'fixture',fetcher:async(url)=>Response.json(url.endsWith('/health')?health:{mode:'local',reason})});
+  assert.equal(d.reason,reason.startsWith('<')?'unavailable':reason);
+ }
+});
+test('neural control appears before local output and local submission never determines eligibility',()=>{
+ for(const lang of ['fr','en']){
+  const html=fs.readFileSync('site/'+lang+'/index.html','utf8');
+  assert.ok(html.indexOf('data-oculus-remote="" hidden')<html.indexOf('data-oculus-answer=""'));
+ }
+ const source=fs.readFileSync('oculus-guide.js','utf8');
+ assert.ok(source.includes("input.addEventListener('input',()=>remote?.offer(input.value.trim()))"));
+ assert.ok(!source.includes('remote?.offer(raw,last)'));
+});
+
+test('diagnostic preserves exact phase, fixed reason and HTTP status',async()=>{
+ const options={signal:new AbortController().signal,challenge:async()=> 'fixture'};
+ const health403=await R.requestDraft(q,'fr',{...options,fetcher:async()=>new Response('blocked',{status:403})});
+ assert.deepEqual(health403,{mode:'local',reason:'health-http',stage:'health',http:403});
+ const challenge403=await R.requestDraft(q,'fr',{...options,fetcher:async url=>url.endsWith('/health')?Response.json(health):Response.json({mode:'local',reason:'challenge'},{status:403})});
+ assert.deepEqual(challenge403,{mode:'local',reason:'challenge',stage:'draft',http:403});
+ const invalid=await R.requestDraft(q,'fr',{...options,fetcher:async url=>Response.json(url.endsWith('/health')?health:{...draft,claims:[{text:'fixture',citations:['unknown-id']}]})});
+ assert.deepEqual(invalid,{mode:'local',reason:'draft-rejected',stage:'draft',http:200});
+ const blocked=await R.requestDraft(q,'fr',{...options,fetcher:async()=>{throw new TypeError('arbitrary internal error');}});
+ assert.deepEqual(blocked,{mode:'local',reason:'network',stage:'health'});
+});
+test('successful reception transitions through stages and preserves validated draft',async()=>{
+ const phases=[];
+ const d=await R.requestDraft(q,'fr',{signal:new AbortController().signal,challenge:async()=> 'fixture',progress:s=>phases.push(s),fetcher:async url=>Response.json(url.endsWith('/health')?health:draft)});
+ assert.deepEqual(phases,['health','challenge','draft','received']);
+ assert.deepEqual(d,draft);
+});
+
+test('Turnstile code is preserved only as a six-digit diagnostic',async()=>{
+ for(const [code,expected] of [['110200','110200'],['malicious text',undefined]]){
+  const d=await R.requestDraft(q,'fr',{signal:new AbortController().signal,challenge:async()=>{throw Object.assign(Error('fixture'),{challengeReason:'turnstile-error',challengeCode:code});},fetcher:async()=>Response.json(health)});
+  assert.equal(d.reason,'turnstile-error');assert.equal(d.stage,'challenge');assert.equal(d.code,expected);
+ }
+});
+
+test('general mode is explicitly negotiated and independent of corpus',async()=>{
+ const h={...health,version:'0.7.0',modes:['documentary','general']},a={mode:'general',status:'model-generated',displayAsVerified:false,candidate:'groq-gpt-oss',answer:'General fixture.',truncated:false};
+ assert.equal(R.healthOK(health,'general'),false);assert.equal(R.healthOK(h,'general'),true);assert.equal(R.healthOK(h),true);assert.equal(R.generalOK(a),true);assert.equal(R.generalOK({...a,sources:[]}),false);
+ let calls=0;
+ const opt={mode:'general',signal:new AbortController().signal,challenge:async()=> 'fixture'};
+ const d=await R.requestDraft('What is a triangle?','en',{...opt,fetcher:async(url,options)=>{calls++;if(url.endsWith('/health'))return Response.json(h);assert.equal(url,R.WORKER+'/v1/general');assert.deepEqual(JSON.parse(options.body),{question:'What is a triangle?',lang:'en',consent:true,candidate:'groq-gpt-oss',turnstile:'fixture'});return Response.json(a);}});
+ assert.deepEqual(d,a);assert.equal(calls,2);
+ const old=await R.requestDraft(q,'fr',{...opt,challenge:()=>{throw Error('must not start');},fetcher:async()=>Response.json(health)});
+ assert.equal(old.reason,'mode-unavailable');
+});
+test('both neural modes have a distinct user-visible control',()=>{for(const l of ['fr','en']){const html=fs.readFileSync('site/'+l+'/index.html','utf8');assert.match(html,/data-remote-general/);assert.match(html,/data-remote-run/);}});
+
+test('general route exposes a fixed server diagnostic and never labels itself draft',async()=>{
+ const h={...health,version:'0.7.0',modes:['documentary','general']};
+ for(const [code,expected] of [['server-quota','server-quota'],['provider-http-429','provider-http-429'],['private error',undefined]]){
+  const a=await R.requestDraft(q,'fr',{mode:'general',signal:new AbortController().signal,challenge:async()=> 'fixture',fetcher:async url=>url.endsWith('/health')?Response.json(h):Response.json({mode:'local',reason:'unavailable',diagnostic:code},{status:503})});
+  assert.equal(a.stage,'general');assert.equal(a.http,503);assert.equal(a.diagnostic,expected);
+ }
+});
+
+
+======================================================================
+artifex/oculus-remote-browser.cjs
+https://github.com/crowleycoofficial-ops/crowleycoofficial-ops.github.io/blob/e19e25eb5e7253c0ba4055406973bb3221b469de/artifex/oculus-remote-browser.cjs
+======================================================================
+// Real Chromium DOM and fetch; all remote services intercepted, no live inference.
+const {chromium}=require('playwright-core');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage();
+  const origin='https://crowleycoofficial-ops.github.io',worker='https://lux-ferox-oculus-core.crowleycoofficial.workers.dev',id='lf-not-013-3';
+  const markup='<main><section data-oculus-remote hidden><span data-remote-question></span><button data-remote-general>General</button><button data-remote-run>Ask</button><div data-remote-challenge></div><p data-remote-status></p><div data-remote-result></div></section></main>';
+  let scenario='success',posts=0,healths=0,scripts=0;
+  const question='Pourquoi six décimales ne garantissent-elles pas une mesure fiable ?';
+  const health={service:'oculus-nexus',version:'0.7.0',modes:['documentary','general'],remoteConfigured:true,gatewayReady:true,availability:'configuration-only',candidates:[{id:'groq-gpt-oss',model:'openai/gpt-oss-120b',state:'configured-unverified'}]};
+  const draft={mode:'draft',status:'unverified-draft',displayAsVerified:false,candidate:'groq-gpt-oss',claims:[{text:'Réception vérifiée en navigateur (fixture).',citations:[id]}],sources:[{id,title:'Traçabilité des résultats',url:origin+'/fr/notes/metrologie-incertitudes/#part-3',status:'editorial-synthesis',version:'1.0',limits:'Fixture de test, aucune inférence réelle.'}],audit:{semanticVerification:false}};
+  await page.route('**/*',async route=>{
+   const req=route.request(),url=req.url(),method=req.method();
+   if(url===origin+'/fr/')return route.fulfill({contentType:'text/html',body:markup});
+   if(url==='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=oculusTurnstileOnload'){
+    scripts++;
+    return route.fulfill({contentType:'application/javascript',body:`window.turnstile={
+      ready:()=>{throw Object.assign(Error('Remove async/defer before using turnstile.ready()'),{code:3857})},
+      render:(host,opts)=>{window.mockOptions=opts;queueMicrotask(()=>window.mockChallengeError?opts['error-callback']('110200'):opts.callback('fixture'));return 'mock';},
+      remove:()=>{}
+     };setTimeout(()=>window.oculusTurnstileOnload(),0);`});
+   }
+   const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'};
+   if(url===worker+'/health'){healths++;return route.fulfill({json:health,headers});}
+   if([worker+'/v1/draft',worker+'/v1/general'].includes(url)&&method==='OPTIONS')return route.fulfill({status:204,headers});
+   if(url===worker+'/v1/general'&&method==='POST'){
+    posts++;assert.deepEqual(req.postDataJSON(),{question,lang:'fr',consent:true,candidate:'groq-gpt-oss',turnstile:'fixture'});
+    if(scenario==='general-fail')return route.fulfill({status:503,headers,json:{mode:'local',reason:'unavailable',diagnostic:'server-quota'}});
+    return route.fulfill({headers,json:{mode:'general',status:'model-generated',displayAsVerified:false,candidate:'groq-gpt-oss',answer:'Réponse générale sans corpus. <b>Texte</b>',truncated:false}});
+   }
+   if(url===worker+'/v1/draft'&&method==='POST'){
+    posts++;assert.deepEqual(req.postDataJSON(),{question,lang:'fr',consent:true,candidate:'groq-gpt-oss',turnstile:'fixture'});
+    if(scenario==='challenge')return route.fulfill({status:403,headers,json:{mode:'local',reason:'challenge'}});
+    if(scenario==='invalid')return route.fulfill({headers,json:{...draft,claims:[{text:'rejected',citations:['fake']}] }});
+    return route.fulfill({headers,json:draft});
+   }
+   return route.abort();
+  });
+  await page.goto(origin+'/fr/');
+  await page.addScriptTag({path:path.resolve('oculus-remote.js')});
+  await page.evaluate(()=>{window.bridge=window.OculusRemote.mount(document.querySelector('main'),'fr');});
+  const run=async()=>{await page.evaluate(q=>{window.bridge.reset();window.bridge.offer(q);},question);await page.locator('[data-remote-run]').click();};
+  await page.evaluate(q=>window.bridge.offer(q),question);
+  assert.equal(healths,0);assert.equal(posts,0);assert.equal(scripts,0);
+  await page.locator('[data-remote-run]').click();
+  await page.locator('[data-remote-result] ol li').waitFor();
+  assert.match(await page.locator('[data-remote-result]').textContent(),/Réception vérifiée en navigateur/);
+  assert.equal(await page.locator('[data-remote-result] a').getAttribute('href'),draft.sources[0].url);
+  scenario='challenge';await run();
+  await page.waitForFunction(()=>document.querySelector('[data-remote-status]').textContent.includes('HTTP 403'));
+  assert.match(await page.locator('[data-remote-status]').textContent(),/draft \/ challenge \/ HTTP 403/);
+  assert.equal(await page.locator('[data-remote-result] ol').count(),0);
+  scenario='invalid';await run();
+  await page.waitForFunction(()=>document.querySelector('[data-remote-status]').textContent.includes('draft-rejected'));
+  assert.equal(await page.locator('[data-remote-result] ol').count(),0);
+  assert.equal(posts,3);assert.equal(healths,3);
+  assert.equal(await page.evaluate(()=>window.mockOptions.appearance),'always');
+  await page.evaluate(()=>{window.mockChallengeError=true;});
+  await run();
+  await page.waitForFunction(()=>document.querySelector('[data-remote-status]').textContent.includes('110200'));
+  assert.match(await page.locator('[data-remote-status]').textContent(),/challenge \/ turnstile-error \/ 110200/);
+  assert.equal(posts,3);assert.equal(healths,4);assert.equal(scripts,1);
+  await page.evaluate(()=>{window.mockChallengeError=false;});
+  await page.locator('[data-remote-general]').click();
+  await page.locator('.oculus-general-answer').waitFor();
+  assert.equal(await page.locator('.oculus-general-answer').textContent(),'Réponse générale sans corpus. <b>Texte</b>');
+  assert.equal(await page.locator('.oculus-general-answer b').count(),0);
+  assert.equal(posts,4);assert.equal(healths,5);assert.equal(scripts,1);
+  scenario='general-fail';await page.evaluate(q=>{window.bridge.reset();window.bridge.offer(q);},question);
+  await page.locator('[data-remote-general]').click();await page.waitForFunction(()=>document.querySelector('[data-remote-status]').textContent.includes('server-quota'));
+  assert.match(await page.locator('[data-remote-status]').textContent(),/general \/ unavailable \/ HTTP 503 \/ server-quota/);
+  assert.equal(posts,5);assert.equal(healths,6);
+  console.log('OCULUS_REMOTE_BROWSER_PASS '+JSON.stringify({rendered:2,general:true,rejected:4,posts,asyncScriptLoads:scripts,ready3857Regression:true,liveProviderCalls:0}));
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e.message);process.exitCode=1;});
+
+
+======================================================================
+README.md
+https://github.com/crowleycoofficial-ops/crowleycoofficial-ops.github.io/blob/e19e25eb5e7253c0ba4055406973bb3221b469de/README.md
+======================================================================
+# LUX FEROX — portail public / REMEDIATIO
+
+Portail documentaire bilingue de François Mathieu : patrimoine artisanal, ouvrages, recherche indépendante et logiciels expérimentaux. La galerie documente des réalisations antérieures ; aucune production commerciale pour clients ni transaction directe n'est annoncée.
+
+## Source de vérité et déploiement
+
+GitHub Pages doit utiliser **GitHub Actions**. Le workflow `pages.yml` reconstruit `site/` avec `build.py`, vérifie les PDF autorisés, les liens, les données et le modèle OCULUS avant publication. Les pages à la racine du dépôt sont des sources/instantanés, pas une alternative de déploiement : ne pas exposer la racine, notamment `library-input/`.
+
+- `portal.json`, `catalogue.json`, `research.json`, `notes.json` : registres éditoriaux.
+- `craft*.json`, `craft_pages.py` : dossiers techniques, patrimoine, galerie de 174 dérivés documentés.
+- `technical_library.py` : approbation explicite liée à SHA-256 avant publication des PDF et index. Voir [LIBRARY.md](LIBRARY.md). Le dépôt Git reste public : une suspension dans Pages ne retire pas les octets de Git ou de son historique.
+- `oculus.py`, `app.js`, `artifex/` : aperçu statique par défaut, MASTER 3D optionnel, voix optionnelle, dialogue documentaire local ; pas de modèle génératif distant revendiqué.
+- `observatorium_pages.py` : pages et flux de l'Observatory.
+- `docs/REMEDIATIO-*.md` : décisions, limites et bilan des campagnes.
+
+## Vérification locale
+
+Installer Python 3, Pillow, Poppler, Tesseract (français/anglais) et Node.js.
+
+```sh
+python3 -m unittest -v technical_library_test.py
+python3 build.py --base https://crowleycoofficial-ops.github.io/
+node --test assistant.test.js
+node --test artifex/motus.test.cjs artifex/quiescentia.test.cjs
+python3 -m http.server 8000 --directory site
+```
+
+Le build sans aperçu vérifié ne produit pas les ressources 3D/audio complètes : elles sont préparées par CI. Voir les [workflows](https://github.com/crowleycoofficial-ops/crowleycoofficial-ops.github.io/actions). Le manifeste SHA-256 atteste l'intégrité, non l'identité ni la vérité scientifique. Les contrôles logiciels et calculs pédagogiques ne remplacent pas une validation externe. MINERS dispose de sa propre distribution et de sa propre CI.
+
+## Droits et maintenance
+
+Aucune licence globale n'est octroyée par ce README. Les droits restent ceux de leurs titulaires ; consulter les notices par document. Une licence de code distincte requiert la décision du titulaire des droits. Les données administratives privées ne font pas partie du portail. Les mentions légales et de confidentialité sont partielles ; aucune conformité juridique intégrale n'est certifiée.
+
+Les quatre workflows critiques de publication et validation OCULUS épinglent leurs actions directes par SHA de commit. Les autres workflows, dépendances transitives et ressources externes doivent être examinés séparément. Ne pas publier de secrets, de PDF non autorisés ni de coordonnées privées dans ce dépôt public.
+
+
+======================================================================
+docs/OCULUS-CORE-PERFECTIO.md
+https://github.com/crowleycoofficial-ops/crowleycoofficial-ops.github.io/blob/e19e25eb5e7253c0ba4055406973bb3221b469de/docs/OCULUS-CORE-PERFECTIO.md
+======================================================================
+# OCULUS CORE — experimental bridge
+
+Endpoint https://lux-ferox-oculus-core.crowleycoofficial.workers.dev, public Turnstile site key only. Core snapshot 132 passages pinned to 8a28c6f0b5ab774a197e6fef622c1d145994a79d. Local guide, MEMORIA, SEMANTICA, eye, VOX and dense exploration remain unchanged; optional remote synthesis only for approved original note evidence after local answer. No remote request on page load or local submission. Consent is a separate button for the exact displayed current raw question; no history, resolved referent or client excerpt transmitted. Never send personal or confidential data. Turnstile script is loaded only after opt-in and successful configuration-only health check; tokens single use, no retry. Validated responses must cite known source IDs, exact source URL/version and display unverified status. Render with text nodes only; no generated HTML or voice. Clear/new question aborts pending request and removes challenge. Local answer preserved in all cases. Configuration/health does not prove availability or billing. Gateway disabled absent explicit owner flags. Test provider mocks do not validate actual browser or Worker runtime; owner must verify account free and real Turnstile path. No new provider credentials or deployment privileges in site.
+
+Visitor regression: a mixed local result may offer synthesis if at least one source matches an approved note ID and URL (or an approved educational excerpt path). The remaining local excerpts stay in the browser. The gateway independently retrieves its restricted snapshot; it may abstain if evidence is insufficient. Calculation, unsupported and non-documentary modes remain local. The displayed question and explicit consent are unchanged.
+
+Independent neural mode: the user can explicitly authorize a displayed raw question directly from the input before local retrieval. No local ranking, source ID, local context or successful local answer is required. The server independently selects its approved snapshot and may refuse without inference; only fixed local reason codes are displayed. The local search is a separate choice, and its excerpts are labeled documentary leads. User input changes cancel previous remote requests and invalidate the displayed answer; no auto-generation or retries. The deterministic calculation route remains available in local search, not a condition on an explicitly chosen neural request. Visitor regression tested against the exact long metrology question and irrelevant Substack hits; provider mocked. No change to Cloudflare settings, quota, provider or snapshot.
+
+Version 0.7.0: independent opt-in general and documentary buttons. General requests go to `/v1/general` only after health advertises support; no corpus is sent or required. Documentary requests retain strict citation validation. Both share the existing server limits and Turnstile. One explicit attempt per mode for the current question; no automatic retry, fallback or history. Model text is rendered as text, with a compact mode label and an honest truncation marker. Older v0.6.0 gateways continue supporting documentary mode only.
+
