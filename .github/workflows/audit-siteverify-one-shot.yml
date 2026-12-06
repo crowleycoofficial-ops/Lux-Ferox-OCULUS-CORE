@@ -1,0 +1,53 @@
+name: OCULUS QUORUM - revision 4 rejection probe
+on:
+  push:
+    branches: [audit-siteverify-revision4-20261207]
+    paths: ['.github/workflows/audit-siteverify-one-shot.yml']
+permissions: {}
+concurrency:
+  group: oculus-audit-siteverify-one-shot
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Public CSP and one deliberately invalid token
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, urllib.request, urllib.error, re
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*a,**kw): return None
+          op=urllib.request.build_opener(NoRedirect(),urllib.request.ProxyHandler({}))
+          site='https://crowleycoofficial-ops.github.io'
+          worker='https://lux-ferox-oculus-core.crowleycoofficial.workers.dev'
+          def fetch(url,data=None):
+              req=urllib.request.Request(url,data=data,headers={'User-Agent':'Lux-Ferox-QUORUM-owner-audit/1.0','Accept':'application/json' if url.startswith(worker) else 'text/html',**({'Content-Type':'application/json','Origin':site} if data is not None else {})})
+              try:
+                  with op.open(req,timeout=12) as res: return res.status,res.headers,res.read(1048576)
+              except urllib.error.HTTPError as e: return e.code,e.headers,e.read(8192)
+          try:
+              status,headers,body=fetch(site+'/fr/')
+              meta=bool(re.search(rb'<meta\\b[^>]*http-equiv\\s*=\\s*["\\\']?content-security-policy',body,re.I))
+              print('OCULUS_CSP '+json.dumps({'http':status,'headerPresent':bool(headers.get('Content-Security-Policy')),'metaPresent':meta,'reportOnlyPresent':bool(headers.get('Content-Security-Policy-Report-Only'))}))
+          except Exception as e: print('OCULUS_CSP_BLOCKED '+type(e).__name__)
+          try:
+              status,headers,body=fetch(worker+'/health')
+              h=json.loads(body)
+              ready=status==200 and h.get('service')=='oculus-nexus' and h.get('diagnosticRevision')==4 and h.get('gatewayReady') is True and h.get('remoteConfigured') is True and any(c.get('id')=='groq-gpt-oss' and c.get('state')=='configured-unverified' for c in h.get('candidates',[]))
+              print('OCULUS_HEALTH '+json.dumps({'http':status,'revision':h.get('diagnosticRevision'),'ready':ready}))
+              if not ready: print('OCULUS_PROBE_SKIPPED inactive or unexpected revision');raise SystemExit(0)
+              payload=json.dumps({'question':'Diagnostic de rejet QUORUM','lang':'fr','consent':True,'candidate':'groq-gpt-oss','turnstile':'x'}).encode()
+              status,headers,body=fetch(worker+'/v1/general',payload)
+              try: d=json.loads(body)
+              except Exception: d={}
+              code=d.get('diagnostic')
+              allowed={'turnstile-invalid-input-response','turnstile-invalid-input-secret','turnstile-missing-input-secret','turnstile-missing-input-response','turnstile-timeout-or-duplicate','turnstile-bad-request','turnstile-internal-error','turnstile-rejected','turnstile-hostname-mismatch','turnstile-action-mismatch','server-challenge'}
+              safe=code if isinstance(code,str) and (code in allowed or re.fullmatch(r'turnstile-http-[1-5][0-9]{2}',code)) else None
+              reason=d.get('reason') if d.get('reason') in ('challenge','unavailable','provider-disabled','disabled','origin','quota') else None
+              print('OCULUS_SITEVERIFY_PROBE '+json.dumps({'http':status,'reason':reason,'diagnostic':safe,'rejected':d.get('mode')=='local' and status in (403,503)}))
+              if d.get('mode')!='local' or status not in (403,503): print('OCULUS_PROBE_UNEXPECTED no further requests')
+          except Exception as e: print('OCULUS_PROBE_BLOCKED '+type(e).__name__)
+          PY
