@@ -1,4 +1,5 @@
 // Candidate catalogue, not a billing entitlement or live availability check.
+export const RETIRED = Object.freeze(['cf-nemotron','cf-qwq']);
 export const CANDIDATES = Object.freeze([
   { id: 'groq-gpt-oss', provider: 'groq', model: 'openai/gpt-oss-120b', totalB: 117, nominalB: 120, freeLimits: { requestsDay: 1000, tokensDay: 200000, tokensMinute: 8000 } },
   { id: 'cf-gpt-oss', provider: 'cloudflare', model: '@cf/openai/gpt-oss-120b', totalB: 117, nominalB: 120, neuronsPerMillion: { input: 31818, output: 68182 } },
@@ -11,7 +12,7 @@ export const DOCUMENTED_AT = '2026-12-06';
 // Free admission is a fail-closed design contract. These flags are internal
 // administrator attestations; never take them from browser requests.
 export function eligible(candidate, state, now = Date.now()) {
-  if (!candidate || candidate.totalB < 32 || !state) return false;
+  if (!candidate || RETIRED.includes(candidate.id) || candidate.totalB < 32 || !state) return false;
   const known = CANDIDATES.find(c => c.id === candidate.id);
   if (!known || known.provider !== candidate.provider || known.model !== candidate.model || known.totalB !== candidate.totalB) return false;
   if (candidate.provider === 'openrouter' && !candidate.model.endsWith(':free')) return false;
