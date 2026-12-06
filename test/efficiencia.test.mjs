@@ -1,0 +1,25 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {compactEvidence,fitPayload,cooldown,messageBytes} from '../src/efficiencia.mjs';
+import {retrieve} from '../src/sapientia.mjs';
+import {retrieve as oldRetrieve} from '../benchmarks/sapientia-v04.mjs';
+import {corpusFor} from '../src/nexus-corpus.mjs';
+import {candidate} from '../benchmarks/intellectus.mjs';
+import {payload,handle} from '../src/nexus.mjs';
+import {admit,trip,DAY} from '../src/nexus-quota.mjs';
+const c=candidate('groq-gpt-oss');
+const sources=Object.values(corpusFor('fr')).filter(x=>x.document==='LF-NOT-013');
+const prepared={question:'LF-NOT-013',lang:'fr',sources};
+test('inverted index preserves exact ranking, including hints',()=>{for(const lang of ['fr','en']){const index=corpusFor(lang);for(const s of Object.values(index)){for(const q of [s.id,s.title,s.topic])assert.deepEqual(retrieve(q,index,lang,{hints:[s.id]}),oldRetrieve(q,index,lang,{hints:[s.id]}));}}});
+test('exact public ID cache returns independent array',()=>{const index=corpusFor('fr'),a=retrieve('lf-not-013-2',index,'fr');const count=a.length;a.pop();assert.equal(retrieve('LF-NOT-013-2',index,'fr').length,count);});
+test('limitations deduplicated without changing text or association',()=>{const x=compactEvidence(sources);assert.equal(x.limitations.length,1);assert.equal(x.evidence.length,3);for(let i=0;i<sources.length;i++){assert.equal(x.evidence[i].excerpt,sources[i].excerpt);assert.equal(x.limitations[x.evidence[i].limitation].limits,sources[i].limits);}});
+test('different limitations or status never merged',()=>{const x=compactEvidence([{...sources[0],status:'one'},{...sources[1],status:'two'},{...sources[2],limits:'different'}]);assert.equal(x.limitations.length,3);});
+test('adaptive cap matches actual payload and reservation',()=>{for(const [list,cap] of [[sources.slice(0,1),512],[sources,768]]){const f=fitPayload(c,{...prepared,sources:list},{},payload);assert.equal(f.cap,cap);assert.equal(f.payload.max_completion_tokens,cap);assert.equal(f.cost.units,messageBytes(f.payload.messages)+512+cap);assert.equal(JSON.parse(f.payload.messages[1].content).evidence.length,list.length);}});
+test('historical payload unchanged by default',()=>{const p=payload(c,prepared,{});assert.equal(p.max_completion_tokens,1024);assert.equal(JSON.parse(p.messages[1].content).evidence[0].limits,sources[0].limits);});
+test('oversize context is not silently stripped',()=>{assert.equal(fitPayload(c,{...prepared,question:'x'.repeat(10000)},{},payload),null);});
+test('provider cooldown honors bounded numeric Retry-After',()=>{assert.equal(cooldown(429,'300'),300000);assert.equal(cooldown(429,'bad'),120000);assert.equal(cooldown(429,'99999999'),86400000);assert.equal(cooldown(401,null),86400000);assert.equal(cooldown(500,null),null);});
+test('429 shared provider breaker persists across UTC midnight',()=>{const now=DAY*20000+DAY-1000;const state=trip(null,'cf-gpt-oss',now,300000);const req={id:'cf-llama',group:'cloudflare',units:100,client:'a'.repeat(64)};assert.equal(admit(state,req,now+2000).reason,'circuit-open');assert.equal(admit(state,req,now+300001).ok,true);});
+test('health does not claim live availability or expose secrets',async()=>{const r=await handle(new Request('https://worker.example/health'),{GROQ_API_KEY:'secret'});const x=await r.json();assert.equal(x.availability,'configuration-only');assert.equal(x.remoteConfigured,false);assert.ok(x.candidates.every(x=>x.state==='inactive'));assert.ok(!JSON.stringify(x).includes('secret'));});
+
+test('encoding never grows message bytes on any explicit corpus ID',()=>{for(const lang of ['fr','en']){const index=corpusFor(lang);for(const q of Object.keys(index)){const sources=retrieve(q,index,lang),prepared={question:q,lang,sources};const f=fitPayload(c,prepared,{},payload);assert.ok(f);assert.ok(messageBytes(f.payload.messages)<=messageBytes(payload(c,prepared,{}).messages));}}});
+test('invalid policy stays inactive on health',async()=>{const r=await handle(new Request('https://worker.example/health'),{NEXUS_ENABLED:'true',WORKERS_FREE_CONFIRMED:'true',NEXUS_POLICY:'null',GROQ_API_KEY:'secret'});assert.equal(r.status,200);assert.ok((await r.json()).candidates.every(x=>x.state==='inactive'));});
