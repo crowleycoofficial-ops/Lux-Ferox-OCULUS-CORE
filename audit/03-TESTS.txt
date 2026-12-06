@@ -1,0 +1,292 @@
+OCULUS — DOSSIER SOURCE 3/3 : TESTS ET DOCUMENTATION CORE
+Snapshot public immuable : 2d0112afb43de0500a80ebdc96f6fb2163e7075f
+Sources intégrales, non modifiées. Les lignes commencent après chaque séparateur.
+
+======================================================================
+test/nexus.test.mjs
+https://github.com/crowleycoofficial-ops/Lux-Ferox-OCULUS-CORE/blob/2d0112afb43de0500a80ebdc96f6fb2163e7075f/test/nexus.test.mjs
+======================================================================
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {handle,ORIGIN,endpoint,payload} from '../src/nexus.mjs';
+import {reservation,admit,trip,DAY,MIN,NexusQuota} from '../src/nexus-quota.mjs';
+import {CANDIDATES} from '../src/providers.mjs';
+const now=Date.parse('2026-12-06T15:00:00Z'), candidate=CANDIDATES[0], client='a'.repeat(64);
+const corpus={p1:{id:'p1',title:'Optics',excerpt:'Diffraction limits resolution.',url:'/en/research/',public:true}};
+const policy={enabled:true,freeOnly:true,noPaidFallback:true,billingVerified:true,publicUseApproved:true,privacyApproved:true,noPaymentMethod:true,checkedAt:new Date(now).toISOString()};
+let calls;
+const base={question:'What is diffraction?',lang:'en',consent:true,candidate:candidate.id,evidenceIds:['p1'],turnstile:'fixture'};
+const request=(data=base,headers={},method='POST')=>new Request('https://worker.example/v1/draft',{method,headers:{Origin:ORIGIN,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1',...headers},...(method==='POST'?{body:JSON.stringify(data)}:{})});
+function fixture(overrides={}){
+ const log=[];let upstream={model:candidate.model,choices:[{finish_reason:'stop',message:{content:JSON.stringify({claims:[{text:'Diffraction limits resolution.',citations:['p1']}]})}}]};
+ const env={NEXUS_ENABLED:'true',WORKERS_FREE_CONFIRMED:'true',NEXUS_POLICY:JSON.stringify({[candidate.id]:policy}),GROQ_API_KEY:'mock',CLIENT_HMAC:'ab'.repeat(32),TURNSTILE_SECRET:'mock',QUOTA:{idFromName:x=>x,get:()=>({fetch:async(url)=>{log.push(url);return Response.json({ok:true});}})},...overrides};
+ const fetcher=async(url,init)=>{log.push(url);if(url.includes('siteverify'))return Response.json({success:true,hostname:'crowleycoofficial-ops.github.io',action:'oculus'});return Response.json(upstream);};
+ return {env,log,fetcher,setUpstream:x=>{upstream=x;},run:async(data=base,headers={})=>(await handle(request(data,headers),env,{fetcher,corpus,now})).json()};
+}
+test('default disabled, no network',async()=>{const f=fixture({NEXUS_ENABLED:'false'});assert.equal((await f.run()).reason,'disabled');assert.deepEqual(f.log,[]);});
+test('wrong origin denied',async()=>{const f=fixture();assert.equal((await f.run(base,{Origin:'https://other.example'})).reason,'origin');assert.deepEqual(f.log,[]);});
+test('preflight only allowed origin',async()=>{const f=fixture();const r=await handle(request(base,{},'OPTIONS'),f.env,{fetcher:f.fetcher,now});assert.equal(r.status,204);assert.equal(r.headers.get('Access-Control-Allow-Origin'),ORIGIN);});
+test('missing consent denies',async()=>{const f=fixture();assert.equal((await f.run({...base,consent:false})).reason,'consent-or-model');assert.deepEqual(f.log,[]);});
+test('no browser evidence or provider URL',async()=>{const f=fixture();assert.equal((await f.run({...base,evidence:[corpus.p1]})).reason,'invalid-request');assert.equal((await f.run({...base,url:'https://other.example'})).reason,'invalid-request');assert.deepEqual(f.log,[]);});
+test('unknown corpus ID denied',async()=>{const f=fixture();assert.equal((await f.run({...base,evidenceIds:['constructor']})).reason,'unknown-evidence');assert.deepEqual(f.log,[]);});
+test('unverified billing denied',async()=>{const f=fixture({NEXUS_POLICY:JSON.stringify({[candidate.id]:{...policy,billingVerified:false}})});assert.equal((await f.run()).reason,'provider-disabled');assert.deepEqual(f.log,[]);});
+test('stale operator attestation denied',async()=>{const f=fixture({NEXUS_POLICY:JSON.stringify({[candidate.id]:{...policy,checkedAt:'2026-12-01'}})});assert.equal((await f.run()).reason,'provider-disabled');});
+test('unregistered hint denied by real corpus',async()=>{const f=fixture();const r=await handle(request(),f.env,{fetcher:f.fetcher,now});assert.equal((await r.json()).reason,'unknown-evidence');assert.deepEqual(f.log,[]);});
+test('success is explicitly unverified and quota reserved first',async()=>{const f=fixture();const r=await f.run();assert.equal(r.mode,'draft');assert.equal(r.displayAsVerified,false);assert.deepEqual(f.log,['https://challenges.cloudflare.com/turnstile/v0/siteverify','https://internal/reserve','https://api.groq.com/openai/v1/chat/completions']);});
+test('substituted model fails closed, trips breaker',async()=>{const f=fixture();f.setUpstream({model:'other',choices:[{finish_reason:'stop',message:{content:'{}'}}]});assert.equal((await f.run()).reason,'upstream-unavailable');assert.equal(f.log.at(-1),'https://internal/trip');});
+test('invented citations fail closed',async()=>{const f=fixture();f.setUpstream({model:candidate.model,choices:[{finish_reason:'stop',message:{content:'{"claims":[{"text":"x","citations":["fake"]}]}'}}]});assert.equal((await f.run()).reason,'upstream-unavailable');});
+test('model abstention stays local',async()=>{const f=fixture();f.setUpstream({model:candidate.model,choices:[{finish_reason:'stop',message:{content:'{"claims":[]}'}}]});assert.equal((await f.run()).reason,'abstention');assert.equal(f.log.length,3);});
+test('challenge hostname checked',async()=>{const f=fixture();const r=await handle(request(),f.env,{corpus,now,fetcher:async()=>Response.json({success:true,hostname:'evil.example',action:'oculus'})});assert.equal((await r.json()).reason,'challenge');assert.deepEqual(f.log,[]);});
+test('quota denial prevents upstream',async()=>{const f=fixture({QUOTA:{idFromName:x=>x,get:()=>({fetch:async()=>Response.json({ok:false})})}});assert.equal((await f.run()).reason,'quota');assert.equal(f.log.length,1);});
+test('bounded request body',async()=>{const f=fixture();assert.equal((await f.run({...base,question:'x'.repeat(9000)})).mode,'local');assert.deepEqual(f.log,[]);});
+test('OpenRouter only free named model and provider, zero ceiling',()=>{const c=CANDIDATES.at(-1);assert.equal(endpoint(c,{OPENROUTER_API_KEY:'k'},{}),null);const p=payload(c,{lang:'en',question:'x',sources:[]},{only:['approved']});assert.equal(p.provider.allow_fallbacks,false);assert.deepEqual(p.provider.max_price,{prompt:0,completion:0});assert.ok(c.model.endsWith(':free'));});
+test('quota reserve bounds payload and shares Cloudflare group',()=>{assert.equal(reservation('cf-llama',[]).group,'cloudflare');assert.equal(reservation('cf-gpt-oss',[]).group,'cloudflare');assert.throws(()=>reservation(candidate.id,[{content:'x'.repeat(7000)}]));});
+test('per-client minute and daily budget',()=>{let s;for(let i=0;i<3;i++){const a=admit(s,{id:candidate.id,group:'groq',units:100,client},now);assert.equal(a.ok,true);s=a.state;}assert.equal(admit(s,{id:candidate.id,group:'groq',units:100,client},now).ok,false);assert.equal(admit(s,{id:candidate.id,group:'groq',units:100,client},now+MIN).ok,true);});
+test('Cloudflare models share reserved neurons',()=>{let a=admit(null,{id:'cf-gpt-oss',group:'cloudflare',units:1900,client},now);assert.equal(a.ok,true);assert.equal(admit(a.state,{id:'cf-llama',group:'cloudflare',units:200,client},now).ok,false);});
+test('breaker expires and midnight resets',()=>{const s=trip(null,candidate.id,now),r={id:candidate.id,group:'groq',units:100,client};assert.equal(admit(s,r,now).reason,'circuit-open');assert.equal(admit(s,r,now+120001).ok,true);assert.equal(admit(s,r,now+DAY).ok,true);});
+test('Durable Object internal serialized reservations',async()=>{let state,queue=Promise.resolve();const storage={setAlarm:async()=>{},transaction:fn=>{const result=queue.then(()=>fn({get:async()=>state,put:async(k,v)=>{state=v;},setAlarm:async()=>{}}));queue=result.catch(()=>{});return result;}};const q=new NexusQuota({storage});const data={id:candidate.id,group:'groq',units:2000,client};const results=await Promise.all(Array.from({length:5},()=>q.fetch(new Request('https://internal/reserve',{method:'POST',body:JSON.stringify(data)})).then(x=>x.json())));assert.equal(results.filter(x=>x.ok).length,3);});
+
+test('daily alarm purges expired pseudonyms but preserves current quota',async()=>{let state={day:Math.floor(Date.now()/DAY)-1},alarm;const storage={setAlarm:async(v)=>{alarm=v;},transaction:fn=>fn({get:async()=>state,delete:async()=>{state=undefined;},setAlarm:async(v)=>{alarm=v;}})};const q=new NexusQuota({storage});await q.alarm();assert.equal(state,undefined);state={day:Math.floor(Date.now()/DAY)};await q.alarm();assert.ok(state);assert.equal(alarm,(state.day+1)*DAY);});
+
+test('irrelevant valid hint cannot force an upstream call',async()=>{const f=fixture();assert.equal((await f.run({...base,question:'zxqv quuxxy nonexistent'})).reason,'insufficient-evidence');assert.deepEqual(f.log,[]);});
+
+test('general mode answers without corpus retrieval, preserving consent, quota and no tools',async()=>{
+ const f=fixture();let sent;
+ f.setUpstream({model:candidate.model,choices:[{finish_reason:'stop',message:{content:'A triangle has three sides.'}}]});
+ const general={question:'What is a triangle?',lang:'en',consent:true,candidate:candidate.id,turnstile:'fixture'};
+ const run=async(data=general,env=f.env,fetcher=f.fetcher)=>handle(new Request('https://worker.example/v1/general',{method:'POST',headers:{Origin:ORIGIN,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify(data)}),env,{fetcher,corpus:{},now}).then(r=>r.json());
+ const d=await run(general,f.env,async(url,init)=>{if(url.includes('api.groq.com'))sent=JSON.parse(init.body);return f.fetcher(url,init);});
+ assert.deepEqual(d,{mode:'general',status:'model-generated',displayAsVerified:false,candidate:candidate.id,answer:'A triangle has three sides.',truncated:false});
+ assert.deepEqual(f.log,['https://challenges.cloudflare.com/turnstile/v0/siteverify','https://internal/reserve','https://api.groq.com/openai/v1/chat/completions']);
+ assert.equal(sent.messages[1].content,general.question);assert.equal(sent.max_completion_tokens,1024);assert.equal(sent.model,candidate.model);assert.equal(sent.tools,undefined);assert.equal(sent.response_format,undefined);
+ f.log.length=0;assert.equal((await run({...general,consent:false})).reason,'consent-or-model');assert.equal((await run({...general,evidenceIds:['p1']})).reason,'invalid-request');assert.equal((await run({...general,candidate:'cf-llama'})).reason,'consent-or-model');assert.deepEqual(f.log,[]);
+ assert.equal((await run(general,{...f.env,NEXUS_ENABLED:'false'})).reason,'disabled');assert.deepEqual(f.log,[]);
+ assert.equal((await run(general,{...f.env,QUOTA:{idFromName:x=>x,get:()=>({fetch:async()=>Response.json({ok:false})})}})).reason,'quota');assert.equal(f.log.length,1);
+ f.log.length=0;assert.equal((await run(general,f.env,async()=>Response.json({success:false}))).reason,'challenge');assert.deepEqual(f.log,[]);
+ f.setUpstream({model:candidate.model,choices:[{finish_reason:'length',message:{content:'Partial text.'}}]});assert.equal((await run()).truncated,true);
+ f.setUpstream({model:'other',choices:[{finish_reason:'stop',message:{content:'wrong model'}}]});assert.equal((await run()).reason,'upstream-unavailable');
+});
+
+test('general route classifies production-bound failures without revealing exceptions or calling Groq',async()=>{
+ const f=fixture(),body={question:'What is a triangle?',lang:'en',consent:true,candidate:candidate.id,turnstile:'fixture'};
+ const run=(headers={},env=f.env,fetcher=f.fetcher)=>handle(new Request('https://worker.example/v1/general',{method:'POST',headers:{Origin:ORIGIN,'Content-Type':'application/json',...headers},body:JSON.stringify(body)}),env,{fetcher,now}).then(async r=>({http:r.status,...await r.json()}));
+ const ip={'CF-Connecting-IP':'192.0.2.1'};
+ assert.deepEqual(await run(),{http:503,mode:'local',reason:'unavailable',diagnostic:'identity-missing'});assert.deepEqual(f.log,[]);
+ assert.deepEqual(await run(ip,f.env,async()=>{throw Error('PRIVATE CONTENT');}),{http:503,mode:'local',reason:'unavailable',diagnostic:'server-challenge'});assert.deepEqual(f.log,[]);
+ const env={...f.env,QUOTA:{idFromName:x=>x,get:()=>({fetch:async()=>{throw Error('PRIVATE CONTENT');}})}};
+ assert.deepEqual(await run(ip,env),{http:503,mode:'local',reason:'unavailable',diagnostic:'server-quota'});
+ assert.equal(f.log.length,1);assert.ok(f.log[0].includes('siteverify'));
+ f.log.length=0;
+ const malformed={...f.env,QUOTA:{idFromName:x=>x,get:()=>({fetch:async()=>Response.json({})})}};
+ assert.equal((await run(ip,malformed)).diagnostic,'quota-format');assert.equal(f.log.length,1);
+});
+test('provider HTTP rejection remains distinct from internal quota and challenge errors',async()=>{
+ const f=fixture(),data={question:'What is a triangle?',lang:'en',consent:true,candidate:candidate.id,turnstile:'fixture'};
+ const response=await handle(new Request('https://worker.example/v1/general',{method:'POST',headers:{Origin:ORIGIN,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify(data)}),f.env,{now,fetcher:async(url,init)=>url.includes('siteverify')?f.fetcher(url,init):new Response('PRIVATE CONTENT',{status:429})});
+ assert.deepEqual(await response.json(),{mode:'local',reason:'upstream-unavailable',diagnostic:'provider-http-429'});assert.equal(f.log.at(-1),'https://internal/trip');
+});
+
+test('native request options are compatible and redirects never reach Groq',async()=>{
+ const f=fixture(),body={question:'What is a triangle?',lang:'en',consent:true,candidate:candidate.id,turnstile:'fixture'};
+ const run=fetcher=>handle(new Request('https://worker.example/v1/general',{method:'POST',headers:{Origin:ORIGIN,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify(body)}),f.env,{fetcher,now}).then(async r=>({http:r.status,...await r.json()}));
+ const seen=[];
+ const refused=await run(async(url,init)=>{const req=new Request(url,init);assert.equal(req.redirect,'manual');seen.push(url);return new Response(null,{status:307,headers:{Location:'https://other.invalid/'}});});
+ assert.equal(refused.reason,'challenge');assert.equal(refused.http,403);assert.equal(seen.length,1);assert.ok(seen[0].includes('siteverify'));assert.deepEqual(f.log,[]);
+ const upstream=await run(async(url,init)=>{const req=new Request(url,init);assert.equal(req.redirect,'manual');if(url.includes('siteverify'))return f.fetcher(url,init);seen.push(url);return new Response(null,{status:307,headers:{Location:'https://other.invalid/'}});});
+ assert.equal(upstream.reason,'upstream-unavailable');assert.equal(upstream.diagnostic,'provider-http-307');assert.equal(seen.length,2);assert.equal(seen[1],'https://api.groq.com/openai/v1/chat/completions');
+});
+
+test('Siteverify exposes only fixed diagnostics and never reserves quota on rejection',async()=>{
+ const f=fixture(),data={question:'What is a triangle?',lang:'en',consent:true,candidate:candidate.id,turnstile:'fixture'};
+ const run=async(body,status=200,env=f.env)=>handle(new Request('https://worker.example/v1/general',{method:'POST',headers:{Origin:ORIGIN,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify(data)}),env,{now,fetcher:async(url,init)=>{assert.ok(url.includes('siteverify'));assert.equal(JSON.parse(init.body).secret,'mock');return Response.json(body,{status});}}).then(async r=>({http:r.status,...await r.json()}));
+ const cases=[
+ [{success:false,'error-codes':['invalid-input-secret']},'turnstile-invalid-input-secret'],
+ [{success:false,'error-codes':['invalid-input-response']},'turnstile-invalid-input-response'],
+ [{success:false,'error-codes':['timeout-or-duplicate']},'turnstile-timeout-or-duplicate'],
+ [{success:false,'error-codes':['PRIVATE TOKEN']},'turnstile-rejected'],
+ [{success:true,hostname:'other.example',action:'oculus'},'turnstile-hostname-mismatch'],
+ [{success:true,hostname:'crowleycoofficial-ops.github.io',action:'other'},'turnstile-action-mismatch']
+ ];
+ for(const [body,diagnostic] of cases)assert.deepEqual(await run(body),{http:403,mode:'local',reason:'challenge',diagnostic});
+ assert.equal((await run({},500)).diagnostic,'turnstile-http-500');
+ assert.equal((await run({success:false,'error-codes':['invalid-input-secret']},200,{...f.env,TURNSTILE_SECRET:' mock\n'})).diagnostic,'turnstile-invalid-input-secret');
+ assert.deepEqual(f.log,[]);
+});
+
+
+======================================================================
+test/perfectio.test.mjs
+https://github.com/crowleycoofficial-ops/Lux-Ferox-OCULUS-CORE/blob/2d0112afb43de0500a80ebdc96f6fb2163e7075f/test/perfectio.test.mjs
+======================================================================
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {handle,runtimeReady,ORIGIN} from '../src/nexus.mjs';
+import {readFileSync} from 'node:fs';
+test('commissioning opens route without automatic inference',()=>{const t=readFileSync(new URL('../wrangler.toml',import.meta.url),'utf8');assert.match(t,/workers_dev = true/);assert.match(t,/preview_urls = false/);assert.match(t,/keep_vars = true/);assert.doesNotMatch(t,/NEXUS_ENABLED\s*=\s*"true"/);});
+test('health reports binding readiness only, no secret values',async()=>{const env={CLIENT_HMAC:'ab'.repeat(32),TURNSTILE_SECRET:'private-secret',QUOTA:{idFromName(){},get(){}}};assert.equal(runtimeReady(env),true);assert.equal(runtimeReady({...env,CLIENT_HMAC:'x'.repeat(64)}),false);const r=await handle(new Request('https://worker.example/health',{headers:{Origin:ORIGIN}}),env);assert.equal(r.headers.get('Access-Control-Allow-Origin'),ORIGIN);const j=await r.json();assert.equal(j.version,'0.7.0');assert.deepEqual(j.modes,['documentary','general']);assert.equal(j.gatewayReady,true);assert.equal(j.remoteConfigured,false);assert.ok(!JSON.stringify(j).includes(env.CLIENT_HMAC));assert.ok(!JSON.stringify(j).includes(env.TURNSTILE_SECRET));});
+test('new deployment denies inference absent explicit runtime flags',async()=>{const r=await handle(new Request('https://worker.example/v1/draft',{method:'POST',headers:{Origin:ORIGIN,'Content-Type':'application/json'},body:'{}'}),{GROQ_API_KEY:'fake'},{fetcher:()=>{throw Error('network forbidden');}});assert.equal((await r.json()).reason,'disabled');});
+
+
+======================================================================
+test/workerd-fixture.mjs
+https://github.com/crowleycoofficial-ops/Lux-Ferox-OCULUS-CORE/blob/2d0112afb43de0500a80ebdc96f6fb2163e7075f/test/workerd-fixture.mjs
+======================================================================
+// Local test entry point only; production main remains src/nexus.mjs.
+import {handle,NexusQuota,ORIGIN} from '../src/nexus.mjs';
+export {NexusQuota};
+export default {async fetch(req,env){
+ const now=Date.now(),candidate='groq-gpt-oss',model='openai/gpt-oss-120b';
+ const flags={NEXUS_ENABLED:'true',WORKERS_FREE_CONFIRMED:'true',NEXUS_POLICY:JSON.stringify({[candidate]:{enabled:true,freeOnly:true,noPaidFallback:true,billingVerified:true,publicUseApproved:true,privacyApproved:true,noPaymentMethod:true,checkedAt:new Date(now).toISOString()}}),GROQ_API_KEY:'fake',CLIENT_HMAC:'ab'.repeat(32),TURNSTILE_SECRET:'fake',QUOTA:env.QUOTA};
+ const fetcher=async(url,init)=>{
+  // Exercise native workerd Request validation, not just a JavaScript mock.
+  const outgoing=new Request(url,init);
+  if(outgoing.redirect!=='manual')throw Error('unsafe redirect policy');
+  if(outgoing.method!=='POST')throw Error('unexpected method');
+  if(url.includes('siteverify'))return Response.json({success:true,hostname:'crowleycoofficial-ops.github.io',action:'oculus'});
+  if(url!=='https://api.groq.com/openai/v1/chat/completions')throw Error('unexpected network');
+  const p=JSON.parse(init.body);
+  if(!p.response_format)return Response.json({model,choices:[{finish_reason:'stop',message:{content:'General inference fixture, independent of evidence.'}}]});
+  const evidence=JSON.parse(p.messages[1].content).evidence;
+  return Response.json({model,choices:[{finish_reason:'stop',message:{content:JSON.stringify({claims:[{text:evidence[0].excerpt,citations:[evidence[0].id]}]})}}]});
+ };
+ const h=new Headers(req.headers);h.set('CF-Connecting-IP','192.0.2.1');h.set('Origin',ORIGIN);
+ return handle(new Request(req,{headers:h}),flags,{fetcher,now});
+}};
+
+
+======================================================================
+test/workerd-probe.cjs
+https://github.com/crowleycoofficial-ops/Lux-Ferox-OCULUS-CORE/blob/2d0112afb43de0500a80ebdc96f6fb2163e7075f/test/workerd-probe.cjs
+======================================================================
+const assert=require('node:assert/strict');
+(async()=>{
+ const base='http://127.0.0.1:8789',h=await fetch(base+'/health',{signal:AbortSignal.timeout(4000)}).then(r=>r.json());
+ assert.equal(h.version,'0.7.0');assert.deepEqual(h.modes,['documentary','general']);assert.equal(h.gatewayReady,true);
+ const request=()=>fetch(base+'/v1/draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:'LF-NOT-013-2',lang:'fr',consent:true,candidate:'groq-gpt-oss',turnstile:'fixture'}),signal:AbortSignal.timeout(10000)}).then(r=>r.json());
+ // General route uses the same quota as documentary mode.
+ const general=await fetch(base+'/v1/general',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:'What is a triangle?',lang:'en',consent:true,candidate:'groq-gpt-oss',turnstile:'fixture'}),signal:AbortSignal.timeout(10000)}).then(r=>r.json());
+ assert.equal(general.mode,'general');assert.equal(general.answer,'General inference fixture, independent of evidence.');
+ const responses=await Promise.all([request(),request(),request()]);
+ const drafts=responses.filter(r=>r.mode==='draft');
+ assert.ok(drafts.length>=1&&drafts.length<=2,JSON.stringify(responses));
+ assert.ok(responses.some(r=>r.reason==='quota'),JSON.stringify(responses));
+ assert.ok(drafts.every(r=>r.displayAsVerified===false&&r.audit.semanticVerification===false));
+ assert.ok(responses.every(r=>r.mode==='draft'||r.reason==='quota'));
+ console.log('WORKERD_LOCAL_PASS '+JSON.stringify({health:true,general:true,drafts:drafts.length,quotaDenied:responses.length-drafts.length,liveProviderCalls:0}));
+})().catch(e=>{console.error(e.message);process.exitCode=1;});
+
+
+======================================================================
+test/wrangler.runtime.toml
+https://github.com/crowleycoofficial-ops/Lux-Ferox-OCULUS-CORE/blob/2d0112afb43de0500a80ebdc96f6fb2163e7075f/test/wrangler.runtime.toml
+======================================================================
+name = "oculus-runtime-fixture"
+main = "workerd-fixture.mjs"
+compatibility_date = "2026-12-06"
+workers_dev = false
+preview_urls = false
+[observability]
+enabled = false
+[[durable_objects.bindings]]
+name = "QUOTA"
+class_name = "NexusQuota"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["NexusQuota"]
+
+
+======================================================================
+.github/workflows/test.yml
+https://github.com/crowleycoofficial-ops/Lux-Ferox-OCULUS-CORE/blob/2d0112afb43de0500a80ebdc96f6fb2163e7075f/.github/workflows/test.yml
+======================================================================
+name: OCULUS CORE tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm test
+      - name: Run frozen offline extractive control
+        run: |
+          npm run benchmark --silent > intellectus-baseline.json
+          node -e "console.log(JSON.stringify(require('./intellectus-baseline.json').summary))"
+      - name: Compare frozen retrieval and context efficiency
+        run: npm run benchmark:efficiencia
+      - name: Local Cloudflare workerd runtime (mock providers, real SQLite Durable Object)
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4.171.0 dev --local --config test/wrangler.runtime.toml --port 8789 > /tmp/oculus-workerd.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in {1..30}; do
+            if curl -fsS --max-time 2 http://127.0.0.1:8789/health > /tmp/oculus-health.json; then break; fi
+            sleep 2
+          done
+          if ! node test/workerd-probe.cjs; then cat /tmp/oculus-workerd.log; exit 1; fi
+      - name: Validate manual transfer script syntax
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import textwrap
+          workflow=Path('.github/workflows/perfectio-transfer.yml').read_text()
+          script=workflow.split("python3 -I - <<'PY'\n",1)[1].rsplit("\n          PY",1)[0]
+          compile(textwrap.dedent(script),'transfer','exec')
+          print('TRANSFER_SYNTAX_PASS')
+          PY
+
+
+======================================================================
+docs/PERFECTIO.md
+https://github.com/crowleycoofficial-ops/Lux-Ferox-OCULUS-CORE/blob/2d0112afb43de0500a80ebdc96f6fb2163e7075f/docs/PERFECTIO.md
+======================================================================
+# PERFECTIO — v0.6.0 staged gateway and commissioning
+
+Public endpoint: https://lux-ferox-oculus-core.crowleycoofficial.workers.dev. Route enabled; preview URLs remain disabled. No inference enabled by this commit. Runtime variables NEXUS_ENABLED and WORKERS_FREE_CONFIRMED are dashboard-only, missing or false denies; keep_vars preserves dashboard values and secrets. Deploy via connected Git repository after CI. Public route health is configuration only, not a proof of inference or billing. Verify /health reports version 0.6.0 and gatewayReady true. Runtime secrets: GROQ_API_KEY, TURNSTILE_SECRET, CLIENT_HMAC (64 hex from 32 random bytes), NEXUS_POLICY. Never publish secret values. Turnstile allowed hostname crowleycoofficial-ops.github.io, action oculus, public Site Key configured on site.
+
+Before enabling: owner verifies Groq Free with no payment method, authorization for site use, privacy settings and Cloudflare Workers Free. NEXUS_POLICY remains explicit fresh operator attestation, expires after 24 hours. Do not remove expiry or silently change tier. Confirm that no other pilot or application consumes the quota concurrently. Only then set both runtime text flags to true and deploy dashboard version. /health candidates must show groq-gpt-oss configured-unverified; other providers inactive. A single browser question about the pinned corpus (e.g. LF-NOT-013) after explicit disclosure and Turnstile verifies the actual path. No automated provider calls or repeated pilot. Disable NEXUS_ENABLED on failure or uncertainty. Check provider dashboards for actual cost, quotas and data settings. Reattest policy only after review. Local fallback remains the default.
+
+Completion is conditional on actual deployment, browser challenge, quota runtime, real documented generation and independent review. Offline tests do not establish those facts. The first historical Groq request had 385 ms latency and 287 tokens; v0.6.0 has not been live-tested. No additional inference in CI. The site adapter must not submit previous conversations or foreign corpus text, must label generated text unverified, and must preserve local evidence.
+
+CI runtime fixture uses pinned Wrangler 4.171.0 and local workerd with a separate nondeployment config, real SQLite quota storage and simulated Turnstile/Groq responses. All fixture credentials are deliberately synthetic; no production bindings or provider network are accessed. Transactional alarm operations use the transaction object. Gateway refuses inference if runtime bindings are incomplete. Test verifies actual local quota admission and blocked fourth request. This is runtime emulation, not a production Cloudflare deployment test.
+
+## 0.7.0 — General inference
+
+An explicit POST `/v1/general` uses GPT-OSS-120B without retrieving any notes. It accepts only the current question, language, consent, fixed candidate and Turnstile token. No client evidence, history, tools or fallback. Both neural routes share the same Durable Object, free-policy gate, provider limits and cooldowns. Responses distinguish `mode: general` with model-generated text from `mode: draft` with checked evidence IDs. No citations are fabricated by the gateway. A length-limited general response is marked truncated. Health advertises modes without making any provider request. CI uses mocks; no live billing or semantic performance is asserted.
+
+Production diagnostics revision 1: the server returns a bounded non-sensitive diagnostic code when request parsing, preparation, trusted client identity, Siteverify or shared quota fails. HTTP 503 represents internal admission failure; quotas remain fail-closed. Provider failures expose only fixed categories or HTTP status, never raw bodies, errors, prompts, IPs, tokens or secrets. No extra inference, quota bypass, retry or logging. Native fetch is invoked through globalThis; health remains protocol 0.7.0 for compatibility.
+
+Production diagnostics revision 2: use native `redirect: 'manual'` for Siteverify and provider POSTs, accepting only `res.ok` responses and never following redirections. Cloudflare `redirect: 'error'` requires the `fetch_redirect_error` compatibility flag, enabled by default from 2026-12-22, later than this Worker's 2026-12-06 compatibility date. Local workerd fixture now constructs an actual native Request with the exact production options before returning mocked services and uses the same compatibility date. Regression tests reject redirect responses before inference or credential forwarding. No changes to validation, credentials, cost gates or quotas.
+
+Production diagnostics revision 3: Siteverify denials return only allowlisted error codes, distinguishing invalid secret, invalid response, expiry/replay, HTTP refusal, hostname and action mismatch. Secret input is trimmed for accidental surrounding whitespace. No raw fields or tokens are exposed; all denials fail closed before quota reservation and provider access. No retries.
+
+
+======================================================================
+README.md
+https://github.com/crowleycoofficial-ops/Lux-Ferox-OCULUS-CORE/blob/2d0112afb43de0500a80ebdc96f6fb2163e7075f/README.md
+======================================================================
+# Lux Ferox — OCULUS CORE
+
+François Mathieu — Lux Ferox Independent Research.
+
+FUNDAMENTA v0.1.0: independent documentary AI orchestration seed, no live inference. Node 22+, no dependencies. Run `npm test`.
+
+Original release: [Occulus](https://github.com/crowleycoofficial-ops/Lux-Ferox-OCULUS-CORE/releases/tag/Occulus). Archive SHA-256: `24fbdd7ab88c1ac74bb45e5dace8cb27663f88bf41f090035172d6e9c2783fca`. The release preserves the original README, manifest and test report. The live site is unchanged.
+
+All providers disabled by default; no paid services or browser secrets. Existing documentary dispatch remains the fallback. Model outputs are unverified drafts, not proof.
+
+Version 0.7.0 adds explicit general inference (`/v1/general`) alongside evidence-bound `/v1/draft`; both retain shared free-only admission and the same provider limits. See `docs/PERFECTIO.md`.
+
