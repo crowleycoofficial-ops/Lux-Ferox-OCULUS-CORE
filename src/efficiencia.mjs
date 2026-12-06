@@ -21,13 +21,14 @@ export function fitPayload(candidate,prepared,state,build){
  const count=prepared.sources.length;
  const target=count<=1?512:count<=3?768:1024;
  for(const cap of [...new Set([target,512,256])].filter(x=>x<=target)){
-  const p=build(candidate,prepared,state,{compact:true,output:cap});
+  const plain=build(candidate,prepared,state,{output:cap}), compact=build(candidate,prepared,state,{compact:true,output:cap});
+  const p=messageBytes(compact.messages)<messageBytes(plain.messages)?compact:plain;
   try{return {payload:p,cost:reservation(candidate.id,p.messages,cap),cap};}catch{}
  }
  return null;
 }
 export function publicAvailability(env,candidates,config,endpoint,now){
- return candidates.map(c=>({id:c.id,model:c.model,state:config(env,c,now)&&endpoint(c,env,config(env,c,now))?'configured-unverified':'inactive'}));
+ return candidates.map(c=>{let state='inactive';try{const cfg=config(env,c,now);if(cfg&&endpoint(c,env,cfg))state='configured-unverified';}catch{}return {id:c.id,model:c.model,state};});
 }
 export function cooldown(status,header){
  if(status!==429&&status!==401&&status!==403)return null;

@@ -32,4 +32,4 @@ run(before);run(after);
 const timeBefore=run(before),timeAfter=run(after);
 const result={kind:'offline-efficiencia',queries:queries.length,historical:historical.length,matched,mismatch,baselineFits,optimizedFits,bothFit,beforeBytes,afterBytes,beforeUnits,afterUnits,timeBeforeMs:timeBefore,timeAfterMs:timeAfter,timedIterations:queries.length*8,liveCalls:0};
 console.log('EFFICIENCIA_RESULT '+JSON.stringify(result));
-if(mismatch!==0||optimizedFits<baselineFits||bothFit===0)process.exitCode=1;
+if(mismatch!==0||optimizedFits<baselineFits||bothFit===0||afterBytes>beforeBytes||afterUnits>beforeUnits)process.exitCode=1;

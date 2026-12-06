@@ -20,6 +20,7 @@ async function readJson(message,max){
 export function config(env,c,now){
  if(env.NEXUS_ENABLED!=='true'||env.WORKERS_FREE_CONFIRMED!=='true')return null;
  let policy;try{policy=JSON.parse(env.NEXUS_POLICY||'{}');}catch{return null;}
+ if(!policy||typeof policy!=='object'||Array.isArray(policy))return null;
  const s=Object.hasOwn(policy,c.id)?policy[c.id]:null;
  if(!eligible(c,s,now)||s.privacyApproved!==true||s.noPaymentMethod!==true)return null;
  return s;
