@@ -71,7 +71,7 @@ export async function handle(request,env,{fetcher=fetch,corpus=null,now=Date.now
   const c=CANDIDATES.find(v=>v.id===x.candidate);
   if(!c||x.consent!==true)return local('consent-or-model',400);
   const state=config(env,c,now),ep=state&&endpoint(c,env,state);
-  if(!ep||!env.QUOTA)return local('provider-disabled');
+  if(!ep||!runtimeReady(env))return local('provider-disabled');
   if(!['fr','en'].includes(x.lang)||typeof x.question!=='string'||x.question.length>1200)return local('invalid-request',400);
   const index=corpus??corpusFor(x.lang);
   if(x.evidenceIds!==undefined&&(!Array.isArray(x.evidenceIds)||x.evidenceIds.length>6||new Set(x.evidenceIds).size!==x.evidenceIds.length||!x.evidenceIds.every(id=>typeof id==='string'&&Object.hasOwn(index,id))))return local('unknown-evidence');
