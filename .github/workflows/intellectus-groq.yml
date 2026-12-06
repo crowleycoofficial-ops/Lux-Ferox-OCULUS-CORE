@@ -1,0 +1,39 @@
+name: INTELLECTUS - test Groq 120B manuel
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_free_only:
+        description: "Je confirme Groq Free, sans paiement ni autre inférence en cours."
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: intellectus-groq-manual-pilot
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.repository == 'crowleycoofficial-ops/Lux-Ferox-OCULUS-CORE' && github.ref == 'refs/heads/main' && github.actor == 'crowleycoofficial-ops' && github.triggering_actor == 'crowleycoofficial-ops' && github.run_attempt == 1 && inputs.confirm_free_only == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Verify contracts without provider credentials
+        run: npm test
+      - name: Enforce one manual run per UTC day
+        env:
+          GH_PILOT_TOKEN: ${{ github.token }}
+          PILOT_FREE_CONFIRMED: ${{ inputs.confirm_free_only }}
+        run: node benchmarks/pilot-guard.mjs
+      - name: One real GPT-OSS-120B inference - synthetic case only
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PILOT_FREE_CONFIRMED: ${{ inputs.confirm_free_only }}
+        run: node benchmarks/groq-smoke.mjs
