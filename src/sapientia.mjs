@@ -22,7 +22,7 @@ export function retrieve(question,index,lang,{hints=[]}={}){
   const exact=explicit.some(x=>r.s.id===x||r.s.id.startsWith(x+'-'));
   const hits=q.filter(t=>r.title.has(t)||r.body.has(t));
   if(!exact&&(hits.length<Math.min(2,q.length)||hits.length/q.length<0.24))continue;
-  if(!exact&&q.length===1&&(!r.title.has(q[0])||(df.get(q[0])??0)>Math.max(1,N/4)))continue;
+  if(!exact&&q.length===1&&(q[0].length<5||(df.get(q[0])??0)>Math.max(1,N/4)))continue;
   let score=exact?100:0;for(const t of hits)score+=Math.log(1+(N+1)/(1+(df.get(t)||0)))*(r.title.has(t)?2:1);
   // Hints only break near ties; irrelevant IDs never qualify.
   if(hints.includes(r.s.id))score+=0.01;

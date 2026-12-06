@@ -1,7 +1,7 @@
 import {CANDIDATES,eligible,RETIRED} from './providers.mjs';
 import {prepare,validateDraft} from './contract.mjs';
 import {reservation,NexusQuota} from './nexus-quota.mjs';
-import {CORPUS,corpusFor} from './nexus-corpus.mjs';
+import {corpusFor} from './nexus-corpus.mjs';
 import {retrieve,referenceAudit} from './sapientia.mjs';
 export {NexusQuota};
 export const ORIGIN='https://crowleycoofficial-ops.github.io';
