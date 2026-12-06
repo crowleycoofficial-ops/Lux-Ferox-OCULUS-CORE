@@ -36,3 +36,13 @@ jobs:
             sleep 2
           done
           if ! node test/workerd-probe.cjs; then cat /tmp/oculus-workerd.log; exit 1; fi
+      - name: Validate manual transfer script syntax
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import textwrap
+          workflow=Path('.github/workflows/perfectio-transfer.yml').read_text()
+          script=workflow.split("python3 -I - <<'PY'\n",1)[1].rsplit("\n          PY",1)[0]
+          compile(textwrap.dedent(script),'transfer','exec')
+          print('TRANSFER_SYNTAX_PASS')
+          PY

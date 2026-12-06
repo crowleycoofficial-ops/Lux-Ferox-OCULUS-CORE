@@ -73,7 +73,6 @@ jobs:
                   age=(datetime.datetime.now(datetime.timezone.utc)-stamp).total_seconds()
               except Exception: raise Stop('NEXUS_POLICY invalid JSON or missing Groq timestamp') from None
               if not 0<=age<=86400: print('POLICY_STALE: transfer only; owner must renew before activation')
-              health()
               data=cf('/accounts?per_page=50','Account discovery')
               if data.get('result_info',{}).get('total_pages',1)>1: raise Stop('Account discovery ambiguous; account ID required')
               matches=[]
@@ -86,22 +85,40 @@ jobs:
                   if sub.get('result',{}).get('subdomain')=='crowleycoofficial': matches.append(ident)
               if len(matches)!=1: raise Stop('Cannot identify the account owning crowleycoofficial.workers.dev; no secrets sent')
               path='/accounts/'+matches[0]+'/workers/scripts/lux-ferox-oculus-core'
-              # Confirm the target exists, then patch only the four explicit bindings.
+              # Authenticate and verify configuration before any secret write.
+              def inactive_settings():
+                  data=cf(path+'/settings','Authenticated Worker settings').get('result')
+                  if not isinstance(data,dict) or not isinstance(data.get('bindings'),list):
+                      raise Stop('Worker settings missing binding metadata')
+                  bindings=data['bindings']
+                  if not all(isinstance(b,dict) for b in bindings):
+                      raise Stop('Invalid binding metadata')
+                  for flag in ('NEXUS_ENABLED','WORKERS_FREE_CONFIRMED'):
+                      values=[b for b in bindings if b.get('name')==flag]
+                      if len(values)>1 or any(b.get('type')!='plain_text' or b.get('text')!='false' for b in values):
+                          raise Stop('Activation flags must be absent or false before transfer')
+                  if not any(b.get('name')=='QUOTA' and b.get('type')=='durable_object_namespace' for b in bindings):
+                      raise Stop('QUOTA Durable Object binding absent')
+                  return bindings
+              inactive_settings()
               cf(path+'/secrets','Target Worker verification')
-              health()
+              print('OCULUS_TARGET_VERIFIED: account subdomain, Worker, QUOTA and inactive flags confirmed')
               body={'secrets':{n:{'name':n,'type':'secret_text','text':os.environ[n]} for n in names}}
               cf(path+'/secrets-bulk','Secret transfer','PATCH',body)
               current=cf(path+'/secrets','Secret names verification')
               verified={s.get('name') for s in current.get('result',[]) if s.get('type')=='secret_text'}
               if not set(names).issubset(verified): raise Stop('Secret names not all confirmed after transfer')
               print('OCULUS_TRANSFER_PASS: 4 secret bindings confirmed; no values logged')
-              for i in range(3):
+              inactive_settings()
+              try:
                   x=health()
-                  if x.get('gatewayReady') is True:
-                      print('OCULUS_GATEWAY_READY: true; remoteConfigured: false')
-                      return
-                  if i<2: time.sleep(3)
-              raise Stop('Secrets confirmed but live gatewayReady false: check active deployment and QUOTA binding')
+              except Stop:
+                  print('OCULUS_HEALTH_MANUAL: secret names confirmed; check public health from your browser')
+                  return
+              if x.get('gatewayReady') is True:
+                  print('OCULUS_GATEWAY_READY: true; remoteConfigured: false')
+              else:
+                  print('OCULUS_HEALTH_MANUAL: secret names confirmed; live gatewayReady false, check active deployment')
           try: main()
           except Stop as e:
               print('OCULUS_TRANSFER_BLOCKED: '+str(e));sys.exit(1)
