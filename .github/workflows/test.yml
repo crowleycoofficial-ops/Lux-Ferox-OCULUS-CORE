@@ -17,3 +17,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm test
+      - name: Run frozen offline extractive control
+        run: |
+          npm run benchmark --silent > intellectus-baseline.json
+          node -e "console.log(JSON.stringify(require('./intellectus-baseline.json').summary))"

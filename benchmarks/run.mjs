@@ -27,7 +27,7 @@ if(args.length===0||args.join(' ')==='--baseline'){
   if(!Array.isArray(rows)||rows.some(x=>!x||!Number.isSafeInteger(x.units)||x.units<1||typeof x.group!=='string'))throw Error('invalid ledger');
   const group=rows.filter(x=>x.group===cost.group);
   const ceiling={groq:30000,cloudflare:1500,openrouter:6}[cost.group];
-  if(rows.length>=12||group.length>=6||group.reduce((a,x)=>a+x.units,0)+cost.units>ceiling||rows.some(x=>x.candidate===c.id&&x.id===t.id)||rows.some(x=>Date.now()-x.reservedAt<60000))throw Error('local pilot cap, duplicate or cooldown');
+  if(group.some(x=>x.status!=='ok')||rows.length>=12||group.length>=6||group.reduce((a,x)=>a+x.units,0)+cost.units>ceiling||rows.some(x=>x.candidate===c.id&&x.id===t.id)||rows.some(x=>Date.now()-x.reservedAt<60000))throw Error('local pilot cap, duplicate or cooldown');
   const record={id:t.id,candidate:c.id,group:cost.group,units:cost.units,reservedAt:Date.now(),status:'reserved',suiteSha256:sha256};
   rows.push(record);
   const save=()=>{writeFileSync(ledger+'.tmp',JSON.stringify(rows,null,2),{mode:0o600});renameSync(ledger+'.tmp',ledger);};save();

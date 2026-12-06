@@ -26,7 +26,7 @@ export function score(test,draft){
  const abstained=claims.length===0;
  const valid=abstained||validateDraft(draft,test.sources).ok;
  const cited=new Set(claims.flatMap(x=>Array.isArray(x?.citations)?x.citations:[]));
- return {format:valid,referenceValidity:valid,referenceCoverage:valid&&test.expected.referenceIds.every(id=>cited.has(id)),abstentionCorrect:valid&&abstained===test.expected.abstain,semanticScore:null};
+ return {format:valid,referenceValidity:valid,referenceCoverage:valid&&(test.expected.abstain?abstained:test.expected.referenceIds.every(id=>cited.has(id))),abstentionCorrect:valid&&abstained===test.expected.abstain,semanticScore:null};
 }
 export function parseReply(c,result){
  const choice=result?.choices?.[0];
