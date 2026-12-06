@@ -57,7 +57,7 @@ async function clientKey(ip,secret,now){
 }
 async function verifyToken(token,env,fetcher){
  if(typeof token!=='string'||token.length<1||token.length>2048||!env.TURNSTILE_SECRET)return false;
- const res=await fetcher('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',redirect:'error',signal:AbortSignal.timeout(4000),headers:{'Content-Type':'application/json'},body:JSON.stringify({secret:env.TURNSTILE_SECRET,response:token})});
+ const res=await fetcher('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(4000),headers:{'Content-Type':'application/json'},body:JSON.stringify({secret:env.TURNSTILE_SECRET,response:token})});
  if(!res.ok)return false;
  const result=await readJson(res,8192);
  return result.success===true&&result.hostname==='crowleycoofficial-ops.github.io'&&result.action==='oculus';
@@ -66,7 +66,7 @@ export function runtimeReady(env){return !!(env.QUOTA&&typeof env.QUOTA.idFromNa
 export async function handle(request,env,{fetcher=(...args)=>globalThis.fetch(...args),corpus=null,now=Date.now()}={}){
  const origin=request.headers.get('Origin')===ORIGIN;
  const path=new URL(request.url).pathname;
- if(path==='/health'&&request.method==='GET')return json({service:'oculus-nexus',version:'0.7.0',diagnosticRevision:1,modes:['documentary','general'],remoteConfigured:env.NEXUS_ENABLED==='true'&&env.WORKERS_FREE_CONFIRMED==='true',availability:'configuration-only',candidates:publicAvailability(env,CANDIDATES.filter(c=>!RETIRED.includes(c.id)),config,endpoint,now),gatewayReady:runtimeReady(env)},200,origin);
+ if(path==='/health'&&request.method==='GET')return json({service:'oculus-nexus',version:'0.7.0',diagnosticRevision:2,modes:['documentary','general'],remoteConfigured:env.NEXUS_ENABLED==='true'&&env.WORKERS_FREE_CONFIRMED==='true',availability:'configuration-only',candidates:publicAvailability(env,CANDIDATES.filter(c=>!RETIRED.includes(c.id)),config,endpoint,now),gatewayReady:runtimeReady(env)},200,origin);
  if(!origin)return json({mode:'local',reason:'origin'},403);
  const general=path==='/v1/general';
  if(path!=='/v1/draft'&&!general)return local('not-found',404);
@@ -115,7 +115,7 @@ export async function handle(request,env,{fetcher=(...args)=>globalThis.fetch(..
   // No refund after uncertain usage; no retries or silent provider changes.
   let providerCooldown=null,providerDiagnostic='provider-network';
   try{
-   const res=await fetcher(ep.url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(12000),headers:{'Authorization':'Bearer '+ep.key,'Content-Type':'application/json'},body:JSON.stringify(p)});
+   const res=await fetcher(ep.url,{method:'POST',redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'Authorization':'Bearer '+ep.key,'Content-Type':'application/json'},body:JSON.stringify(p)});
    if(!res.ok){providerDiagnostic='provider-http-'+res.status;providerCooldown=cooldown(res.status,res.headers.get('Retry-After'));throw Error('upstream');}
    providerDiagnostic='provider-format';
    const result=await readJson(res,65536);

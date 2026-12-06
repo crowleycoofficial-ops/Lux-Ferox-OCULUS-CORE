@@ -5,6 +5,10 @@ export default {async fetch(req,env){
  const now=Date.now(),candidate='groq-gpt-oss',model='openai/gpt-oss-120b';
  const flags={NEXUS_ENABLED:'true',WORKERS_FREE_CONFIRMED:'true',NEXUS_POLICY:JSON.stringify({[candidate]:{enabled:true,freeOnly:true,noPaidFallback:true,billingVerified:true,publicUseApproved:true,privacyApproved:true,noPaymentMethod:true,checkedAt:new Date(now).toISOString()}}),GROQ_API_KEY:'fake',CLIENT_HMAC:'ab'.repeat(32),TURNSTILE_SECRET:'fake',QUOTA:env.QUOTA};
  const fetcher=async(url,init)=>{
+  // Exercise native workerd Request validation, not just a JavaScript mock.
+  const outgoing=new Request(url,init);
+  if(outgoing.redirect!=='manual')throw Error('unsafe redirect policy');
+  if(outgoing.method!=='POST')throw Error('unexpected method');
   if(url.includes('siteverify'))return Response.json({success:true,hostname:'crowleycoofficial-ops.github.io',action:'oculus'});
   if(url!=='https://api.groq.com/openai/v1/chat/completions')throw Error('unexpected network');
   const p=JSON.parse(init.body);

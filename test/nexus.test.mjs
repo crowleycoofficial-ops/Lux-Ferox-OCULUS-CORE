@@ -77,3 +77,13 @@ test('provider HTTP rejection remains distinct from internal quota and challenge
  const response=await handle(new Request('https://worker.example/v1/general',{method:'POST',headers:{Origin:ORIGIN,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify(data)}),f.env,{now,fetcher:async(url,init)=>url.includes('siteverify')?f.fetcher(url,init):new Response('PRIVATE CONTENT',{status:429})});
  assert.deepEqual(await response.json(),{mode:'local',reason:'upstream-unavailable',diagnostic:'provider-http-429'});assert.equal(f.log.at(-1),'https://internal/trip');
 });
+
+test('native request options are compatible and redirects never reach Groq',async()=>{
+ const f=fixture(),body={question:'What is a triangle?',lang:'en',consent:true,candidate:candidate.id,turnstile:'fixture'};
+ const run=fetcher=>handle(new Request('https://worker.example/v1/general',{method:'POST',headers:{Origin:ORIGIN,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify(body)}),f.env,{fetcher,now}).then(async r=>({http:r.status,...await r.json()}));
+ const seen=[];
+ const refused=await run(async(url,init)=>{const req=new Request(url,init);assert.equal(req.redirect,'manual');seen.push(url);return new Response(null,{status:307,headers:{Location:'https://other.invalid/'}});});
+ assert.equal(refused.reason,'challenge');assert.equal(refused.http,403);assert.equal(seen.length,1);assert.ok(seen[0].includes('siteverify'));assert.deepEqual(f.log,[]);
+ const upstream=await run(async(url,init)=>{const req=new Request(url,init);assert.equal(req.redirect,'manual');if(url.includes('siteverify'))return f.fetcher(url,init);seen.push(url);return new Response(null,{status:307,headers:{Location:'https://other.invalid/'}});});
+ assert.equal(upstream.reason,'upstream-unavailable');assert.equal(upstream.diagnostic,'provider-http-307');assert.equal(seen.length,2);assert.equal(seen[1],'https://api.groq.com/openai/v1/chat/completions');
+});
