@@ -38,10 +38,10 @@ export class NexusQuota {
    const s=await tx.get('quota');
    if(s&&s.day<Math.floor(Date.now()/DAY)){
     const now=Date.now(), breakers=Object.fromEntries(Object.entries(s.breakers??{}).filter(([k,v])=>k.startsWith('provider:')&&Number.isFinite(v)&&v>now));
-    if(Object.keys(breakers).length){await tx.put('quota',{day:Math.floor(now/DAY),total:0,users:{},groups:{},breakers});await this.ctx.storage.setAlarm(Math.max(...Object.values(breakers)));}
+    if(Object.keys(breakers).length){await tx.put('quota',{day:Math.floor(now/DAY),total:0,users:{},groups:{},breakers});await tx.setAlarm(Math.max(...Object.values(breakers)));}
     else await tx.delete('quota');
    }
-   else if(s)await this.ctx.storage.setAlarm((s.day+1)*DAY);
+   else if(s)await tx.setAlarm((s.day+1)*DAY);
   });
  }
  async fetch(request){
@@ -50,14 +50,14 @@ export class NexusQuota {
   const data=await request.json(),now=Date.now();
   if(u.pathname==='/trip'){
    if(!CANDIDATES.some(c=>c.id===data.id))return new Response(null,{status:400});
-   await this.ctx.storage.transaction(async tx=>{const s=await tx.get('quota');const next=trip(s,data.id,now,data.providerCooldown);await tx.put('quota',next);await this.ctx.storage.setAlarm((next.day+1)*DAY);});
+   await this.ctx.storage.transaction(async tx=>{const s=await tx.get('quota');const next=trip(s,data.id,now,data.providerCooldown);await tx.put('quota',next);await tx.setAlarm((next.day+1)*DAY);});
    return Response.json({ok:true});
   }
   const c=CANDIDATES.find(x=>x.id===data.id);
   if(!c||c.provider!==data.group)return new Response(null,{status:400});
   const result=await this.ctx.storage.transaction(async tx=>{
    const s=await tx.get('quota');const next=admit(s,data,now);
-   if(next.ok){await tx.put('quota',next.state);await this.ctx.storage.setAlarm((next.state.day+1)*DAY);}
+   if(next.ok){await tx.put('quota',next.state);await tx.setAlarm((next.state.day+1)*DAY);}
    return {ok:next.ok,reason:next.reason};
   });
   return Response.json(result);

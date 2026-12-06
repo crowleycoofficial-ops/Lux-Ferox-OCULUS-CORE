@@ -1,0 +1,7 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {handle,runtimeReady,ORIGIN} from '../src/nexus.mjs';
+import {readFileSync} from 'node:fs';
+test('commissioning opens route without automatic inference',()=>{const t=readFileSync(new URL('../wrangler.toml',import.meta.url),'utf8');assert.match(t,/workers_dev = true/);assert.match(t,/preview_urls = false/);assert.match(t,/keep_vars = true/);assert.doesNotMatch(t,/NEXUS_ENABLED\s*=\s*"true"/);});
+test('health reports binding readiness only, no secret values',async()=>{const env={CLIENT_HMAC:'ab'.repeat(32),TURNSTILE_SECRET:'private-secret',QUOTA:{idFromName(){},get(){}}};assert.equal(runtimeReady(env),true);assert.equal(runtimeReady({...env,CLIENT_HMAC:'x'.repeat(64)}),false);const r=await handle(new Request('https://worker.example/health',{headers:{Origin:ORIGIN}}),env);assert.equal(r.headers.get('Access-Control-Allow-Origin'),ORIGIN);const j=await r.json();assert.equal(j.version,'0.6.0');assert.equal(j.gatewayReady,true);assert.equal(j.remoteConfigured,false);assert.ok(!JSON.stringify(j).includes(env.CLIENT_HMAC));assert.ok(!JSON.stringify(j).includes(env.TURNSTILE_SECRET));});
+test('new deployment denies inference absent explicit runtime flags',async()=>{const r=await handle(new Request('https://worker.example/v1/draft',{method:'POST',headers:{Origin:ORIGIN,'Content-Type':'application/json'},body:'{}'}),{GROQ_API_KEY:'fake'},{fetcher:()=>{throw Error('network forbidden');}});assert.equal((await r.json()).reason,'disabled');});

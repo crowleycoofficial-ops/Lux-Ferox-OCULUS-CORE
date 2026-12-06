@@ -1,13 +1,12 @@
 name = "lux-ferox-oculus-core"
 main = "src/nexus.mjs"
 compatibility_date = "2026-12-06"
-workers_dev = false
+workers_dev = true
 preview_urls = false
+keep_vars = true
 
-[vars]
-NEXUS_ENABLED = "false"
-WORKERS_FREE_CONFIRMED = "false"
-
+# Runtime activation flags are dashboard-only; missing flags fail closed.
+# Existing false values remain disabled until explicit owner activation.
 [observability]
 enabled = false
 

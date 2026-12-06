@@ -23,3 +23,16 @@ jobs:
           node -e "console.log(JSON.stringify(require('./intellectus-baseline.json').summary))"
       - name: Compare frozen retrieval and context efficiency
         run: npm run benchmark:efficiencia
+      - name: Local Cloudflare workerd runtime (mock providers, real SQLite Durable Object)
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4.171.0 dev --local --config test/wrangler.runtime.toml --port 8789 > /tmp/oculus-workerd.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in {1..30}; do
+            if curl -fsS --max-time 2 http://127.0.0.1:8789/health > /tmp/oculus-health.json; then break; fi
+            sleep 2
+          done
+          if ! node test/workerd-probe.cjs; then cat /tmp/oculus-workerd.log; exit 1; fi
