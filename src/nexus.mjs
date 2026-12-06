@@ -55,18 +55,30 @@ async function clientKey(ip,secret,now){
  const bytes=await crypto.subtle.sign('HMAC',key,enc.encode(Math.floor(now/86400000)+':'+ip));
  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
 }
+// Fixed public diagnostics only. Never return the raw token, secret, hostname,
+// action, error body or arbitrary error string from Siteverify.
+const siteverifyCodes=new Set(['missing-input-secret','invalid-input-secret','missing-input-response','invalid-input-response','bad-request','timeout-or-duplicate','internal-error']);
 async function verifyToken(token,env,fetcher){
- if(typeof token!=='string'||token.length<1||token.length>2048||!env.TURNSTILE_SECRET)return false;
- const res=await fetcher('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(4000),headers:{'Content-Type':'application/json'},body:JSON.stringify({secret:env.TURNSTILE_SECRET,response:token})});
- if(!res.ok)return false;
+ const secret=typeof env.TURNSTILE_SECRET==='string'?env.TURNSTILE_SECRET.trim():'';
+ if(!secret)return {ok:false,code:'turnstile-missing-input-secret'};
+ if(typeof token!=='string'||token.length<1||token.length>2048)return {ok:false,code:'turnstile-invalid-input-response'};
+ const res=await fetcher('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(4000),headers:{'Content-Type':'application/json'},body:JSON.stringify({secret,response:token})});
+ if(!res.ok)return {ok:false,code:'turnstile-http-'+res.status};
  const result=await readJson(res,8192);
- return result.success===true&&result.hostname==='crowleycoofficial-ops.github.io'&&result.action==='oculus';
+ if(result?.success!==true){
+  const codes=Array.isArray(result?.['error-codes'])?result['error-codes']:[];
+  const known=codes.find(c=>typeof c==='string'&&siteverifyCodes.has(c));
+  return {ok:false,code:known?'turnstile-'+known:'turnstile-rejected'};
+ }
+ if(result.hostname!=='crowleycoofficial-ops.github.io')return {ok:false,code:'turnstile-hostname-mismatch'};
+ if(result.action!=='oculus')return {ok:false,code:'turnstile-action-mismatch'};
+ return {ok:true};
 }
 export function runtimeReady(env){return !!(env.QUOTA&&typeof env.QUOTA.idFromName==='function'&&typeof env.QUOTA.get==='function'&&typeof env.CLIENT_HMAC==='string'&&/^[a-f0-9]{64}$/i.test(env.CLIENT_HMAC)&&typeof env.TURNSTILE_SECRET==='string'&&env.TURNSTILE_SECRET.length>0);}
 export async function handle(request,env,{fetcher=(...args)=>globalThis.fetch(...args),corpus=null,now=Date.now()}={}){
  const origin=request.headers.get('Origin')===ORIGIN;
  const path=new URL(request.url).pathname;
- if(path==='/health'&&request.method==='GET')return json({service:'oculus-nexus',version:'0.7.0',diagnosticRevision:2,modes:['documentary','general'],remoteConfigured:env.NEXUS_ENABLED==='true'&&env.WORKERS_FREE_CONFIRMED==='true',availability:'configuration-only',candidates:publicAvailability(env,CANDIDATES.filter(c=>!RETIRED.includes(c.id)),config,endpoint,now),gatewayReady:runtimeReady(env)},200,origin);
+ if(path==='/health'&&request.method==='GET')return json({service:'oculus-nexus',version:'0.7.0',diagnosticRevision:3,modes:['documentary','general'],remoteConfigured:env.NEXUS_ENABLED==='true'&&env.WORKERS_FREE_CONFIRMED==='true',availability:'configuration-only',candidates:publicAvailability(env,CANDIDATES.filter(c=>!RETIRED.includes(c.id)),config,endpoint,now),gatewayReady:runtimeReady(env)},200,origin);
  if(!origin)return json({mode:'local',reason:'origin'},403);
  const general=path==='/v1/general';
  if(path!=='/v1/draft'&&!general)return local('not-found',404);
@@ -104,7 +116,8 @@ export async function handle(request,env,{fetcher=(...args)=>globalThis.fetch(..
   if(!ip)return local('unavailable',503,'identity-missing');
   const client=await clientKey(ip,env.CLIENT_HMAC,now);
   stage='server-challenge';
-  if(!await verifyToken(x.turnstile,env,fetcher))return local('challenge',403);
+  const verification=await verifyToken(x.turnstile,env,fetcher);
+  if(!verification.ok)return local('challenge',403,verification.code);
   stage='server-quota';
   const quota=env.QUOTA.get(env.QUOTA.idFromName('global-v1'));
   const reserved=await quota.fetch('https://internal/reserve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...cost,client})});
