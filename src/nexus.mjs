@@ -41,6 +41,14 @@ export function payload(c,prepared,state,{compact=false,output=1024}={}){
  if(c.provider==='openrouter')p.provider={only:state.only,allow_fallbacks:false,max_price:{prompt:0,completion:0},data_collection:'deny',zdr:true};
  return p;
 }
+// Separate general inference contract: no retrieval, documents, tools or citation fabrication.
+export function generalPayload(c,prepared,state,{output=1024}={}){
+ if(c.id!=='groq-gpt-oss'||!Number.isSafeInteger(output)||output<1||output>1024)throw Error('invalid general model or cap');
+ return {model:c.model,stream:false,max_completion_tokens:output,reasoning_effort:'low',service_tier:'on_demand',messages:[
+  {role:'system',content:prepared.lang==='fr'?'Tu es OCULUS. Réponds directement en français à la question avec tes connaissances générales. Respecte tes limites et les règles de sécurité. N’invente pas de sources, d’accès à Internet ou de vérifications. Si tu ignores un fait, dis-le.':'You are OCULUS. Answer directly in English using general knowledge. Respect your limitations and safety rules. Do not invent sources, internet access or verification. Acknowledge uncertainty when appropriate.'},
+  {role:'user',content:prepared.question}
+ ]};
+}
 async function clientKey(ip,secret,now){
  if(!ip||typeof secret!=='string'||secret.length<32)throw Error('no client key');
  const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
@@ -58,9 +66,10 @@ export function runtimeReady(env){return !!(env.QUOTA&&typeof env.QUOTA.idFromNa
 export async function handle(request,env,{fetcher=fetch,corpus=null,now=Date.now()}={}){
  const origin=request.headers.get('Origin')===ORIGIN;
  const path=new URL(request.url).pathname;
- if(path==='/health'&&request.method==='GET')return json({service:'oculus-nexus',version:'0.6.0',remoteConfigured:env.NEXUS_ENABLED==='true'&&env.WORKERS_FREE_CONFIRMED==='true',availability:'configuration-only',candidates:publicAvailability(env,CANDIDATES.filter(c=>!RETIRED.includes(c.id)),config,endpoint,now),gatewayReady:runtimeReady(env)},200,origin);
+ if(path==='/health'&&request.method==='GET')return json({service:'oculus-nexus',version:'0.7.0',modes:['documentary','general'],remoteConfigured:env.NEXUS_ENABLED==='true'&&env.WORKERS_FREE_CONFIRMED==='true',availability:'configuration-only',candidates:publicAvailability(env,CANDIDATES.filter(c=>!RETIRED.includes(c.id)),config,endpoint,now),gatewayReady:runtimeReady(env)},200,origin);
  if(!origin)return json({mode:'local',reason:'origin'},403);
- if(path!=='/v1/draft')return local('not-found',404);
+ const general=path==='/v1/general';
+ if(path!=='/v1/draft'&&!general)return local('not-found',404);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin','Cache-Control':'no-store'}});
  if(request.method!=='POST')return local('method',405);
  if(env.NEXUS_ENABLED!=='true'||env.WORKERS_FREE_CONFIRMED!=='true')return local('disabled');
@@ -69,18 +78,23 @@ export async function handle(request,env,{fetcher=fetch,corpus=null,now=Date.now
   const x=await readJson(request,8192);
   if(!x||typeof x!=='object'||Array.isArray(x)||Object.keys(x).some(k=>!['question','lang','consent','candidate','evidenceIds','turnstile'].includes(k)))return local('invalid-request',400);
   const c=CANDIDATES.find(v=>v.id===x.candidate);
-  if(!c||x.consent!==true)return local('consent-or-model',400);
+  if(!c||x.consent!==true||general&&c.id!=='groq-gpt-oss')return local('consent-or-model',400);
   const state=config(env,c,now),ep=state&&endpoint(c,env,state);
   if(!ep||!runtimeReady(env))return local('provider-disabled');
-  if(!['fr','en'].includes(x.lang)||typeof x.question!=='string'||x.question.length>1200)return local('invalid-request',400);
-  const index=corpus??corpusFor(x.lang);
-  if(x.evidenceIds!==undefined&&(!Array.isArray(x.evidenceIds)||x.evidenceIds.length>6||new Set(x.evidenceIds).size!==x.evidenceIds.length||!x.evidenceIds.every(id=>typeof id==='string'&&Object.hasOwn(index,id))))return local('unknown-evidence');
-  // Browser IDs are hints, not authority to select irrelevant evidence.
-  const ranked=retrieve(x.question,index,x.lang,{hints:x.evidenceIds??[]});
-  if(!ranked.length)return local('insufficient-evidence');
-  const prepared=prepare({question:x.question,lang:x.lang,consent:true,local:{state:'documentary'},evidence:ranked});
-  if(prepared.mode!=='candidate')return local(prepared.reason);
-  const fitted=fitPayload(c,prepared,state,payload);
+  if(!['fr','en'].includes(x.lang)||typeof x.question!=='string'||!x.question.trim()||x.question.length>1200)return local('invalid-request',400);
+  let prepared;
+  if(general){
+   if(x.evidenceIds!==undefined)return local('invalid-request',400);
+   prepared={mode:'general',question:x.question,lang:x.lang,sources:[]};
+  }else{
+   const index=corpus??corpusFor(x.lang);
+   if(x.evidenceIds!==undefined&&(!Array.isArray(x.evidenceIds)||x.evidenceIds.length>6||new Set(x.evidenceIds).size!==x.evidenceIds.length||!x.evidenceIds.every(id=>typeof id==='string'&&Object.hasOwn(index,id))))return local('unknown-evidence');
+   const ranked=retrieve(x.question,index,x.lang,{hints:x.evidenceIds??[]});
+   if(!ranked.length)return local('insufficient-evidence');
+   prepared=prepare({question:x.question,lang:x.lang,consent:true,local:{state:'documentary'},evidence:ranked});
+   if(prepared.mode!=='candidate')return local(prepared.reason);
+  }
+  const fitted=fitPayload(c,prepared,state,general?generalPayload:payload);
   if(!fitted)return local('prompt-budget');
   const {payload:p,cost}=fitted;
   const client=await clientKey(request.headers.get('CF-Connecting-IP'),env.CLIENT_HMAC,now);
@@ -97,8 +111,9 @@ export async function handle(request,env,{fetcher=fetch,corpus=null,now=Date.now
    if(!res.ok){providerCooldown=cooldown(res.status,res.headers.get('Retry-After'));throw Error('upstream');}
    const result=await readJson(res,65536);
    const choice=result.choices?.[0];
-   if(!choice||choice.finish_reason!=='stop'||typeof choice.message?.content!=='string'||choice.message.content.length>14000||choice.message.tool_calls?.length)throw Error('bad response');
+   if(!choice||!(choice.finish_reason==='stop'||general&&choice.finish_reason==='length')||typeof choice.message?.content!=='string'||!choice.message.content.trim()||choice.message.content.length>14000||choice.message.tool_calls?.length)throw Error('bad response');
    if(result.model!==c.model)throw Error('model mismatch');
+   if(general)return json({mode:'general',status:'model-generated',displayAsVerified:false,candidate:c.id,answer:choice.message.content,truncated:choice.finish_reason==='length'},200,true);
    const draft=JSON.parse(choice.message.content);
    if(Array.isArray(draft?.claims)&&draft.claims.length===0)return local('abstention');
    const verified=validateDraft(draft,prepared.sources);
