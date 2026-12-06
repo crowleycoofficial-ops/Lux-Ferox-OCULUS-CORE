@@ -8,7 +8,7 @@ export {NexusQuota};
 export const ORIGIN='https://crowleycoofficial-ops.github.io';
 const enc=new TextEncoder();
 const json=(data,status=200,origin=false)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Origin',...(origin?{'Access-Control-Allow-Origin':ORIGIN}:{})}});
-const local=(reason,status=200)=>json({mode:'local',reason},status,true);
+const local=(reason,status=200,diagnostic)=>json({mode:'local',reason,...(diagnostic?{diagnostic}:{})},status,true);
 async function readJson(message,max){
  if(!message.body)throw Error('missing body');
  const reader=message.body.getReader(), chunks=[];let n=0;
@@ -63,16 +63,17 @@ async function verifyToken(token,env,fetcher){
  return result.success===true&&result.hostname==='crowleycoofficial-ops.github.io'&&result.action==='oculus';
 }
 export function runtimeReady(env){return !!(env.QUOTA&&typeof env.QUOTA.idFromName==='function'&&typeof env.QUOTA.get==='function'&&typeof env.CLIENT_HMAC==='string'&&/^[a-f0-9]{64}$/i.test(env.CLIENT_HMAC)&&typeof env.TURNSTILE_SECRET==='string'&&env.TURNSTILE_SECRET.length>0);}
-export async function handle(request,env,{fetcher=fetch,corpus=null,now=Date.now()}={}){
+export async function handle(request,env,{fetcher=(...args)=>globalThis.fetch(...args),corpus=null,now=Date.now()}={}){
  const origin=request.headers.get('Origin')===ORIGIN;
  const path=new URL(request.url).pathname;
- if(path==='/health'&&request.method==='GET')return json({service:'oculus-nexus',version:'0.7.0',modes:['documentary','general'],remoteConfigured:env.NEXUS_ENABLED==='true'&&env.WORKERS_FREE_CONFIRMED==='true',availability:'configuration-only',candidates:publicAvailability(env,CANDIDATES.filter(c=>!RETIRED.includes(c.id)),config,endpoint,now),gatewayReady:runtimeReady(env)},200,origin);
+ if(path==='/health'&&request.method==='GET')return json({service:'oculus-nexus',version:'0.7.0',diagnosticRevision:1,modes:['documentary','general'],remoteConfigured:env.NEXUS_ENABLED==='true'&&env.WORKERS_FREE_CONFIRMED==='true',availability:'configuration-only',candidates:publicAvailability(env,CANDIDATES.filter(c=>!RETIRED.includes(c.id)),config,endpoint,now),gatewayReady:runtimeReady(env)},200,origin);
  if(!origin)return json({mode:'local',reason:'origin'},403);
  const general=path==='/v1/general';
  if(path!=='/v1/draft'&&!general)return local('not-found',404);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin','Cache-Control':'no-store'}});
  if(request.method!=='POST')return local('method',405);
  if(env.NEXUS_ENABLED!=='true'||env.WORKERS_FREE_CONFIRMED!=='true')return local('disabled');
+ let stage='server-request';
  try{
   if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return local('content-type',415);
   const x=await readJson(request,8192);
@@ -82,6 +83,7 @@ export async function handle(request,env,{fetcher=fetch,corpus=null,now=Date.now
   const state=config(env,c,now),ep=state&&endpoint(c,env,state);
   if(!ep||!runtimeReady(env))return local('provider-disabled');
   if(!['fr','en'].includes(x.lang)||typeof x.question!=='string'||!x.question.trim()||x.question.length>1200)return local('invalid-request',400);
+  stage='server-preparation';
   let prepared;
   if(general){
    if(x.evidenceIds!==undefined)return local('invalid-request',400);
@@ -97,32 +99,40 @@ export async function handle(request,env,{fetcher=fetch,corpus=null,now=Date.now
   const fitted=fitPayload(c,prepared,state,general?generalPayload:payload);
   if(!fitted)return local('prompt-budget');
   const {payload:p,cost}=fitted;
-  const client=await clientKey(request.headers.get('CF-Connecting-IP'),env.CLIENT_HMAC,now);
+  stage='server-identity';
+  const ip=request.headers.get('CF-Connecting-IP');
+  if(!ip)return local('unavailable',503,'identity-missing');
+  const client=await clientKey(ip,env.CLIENT_HMAC,now);
+  stage='server-challenge';
   if(!await verifyToken(x.turnstile,env,fetcher))return local('challenge',403);
+  stage='server-quota';
   const quota=env.QUOTA.get(env.QUOTA.idFromName('global-v1'));
-  const reserved=await quota.fetch('https://internal/reserve',{method:'POST',body:JSON.stringify({...cost,client})});
-  if(!reserved.ok)return local('quota');
+  const reserved=await quota.fetch('https://internal/reserve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...cost,client})});
+  if(!reserved.ok)return local('unavailable',503,'quota-http');
   const admission=await reserved.json();
-  if(!admission.ok)return local(admission.reason==='circuit-open'?'upstream-unavailable':'quota');
+  if(!admission||typeof admission.ok!=='boolean')return local('unavailable',503,'quota-format');
+  if(!admission.ok)return local(admission.reason==='circuit-open'?'upstream-unavailable':'quota',200,admission.reason==='circuit-open'?'provider-cooldown':undefined);
   // No refund after uncertain usage; no retries or silent provider changes.
-  let providerCooldown=null;
+  let providerCooldown=null,providerDiagnostic='provider-network';
   try{
    const res=await fetcher(ep.url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(12000),headers:{'Authorization':'Bearer '+ep.key,'Content-Type':'application/json'},body:JSON.stringify(p)});
-   if(!res.ok){providerCooldown=cooldown(res.status,res.headers.get('Retry-After'));throw Error('upstream');}
+   if(!res.ok){providerDiagnostic='provider-http-'+res.status;providerCooldown=cooldown(res.status,res.headers.get('Retry-After'));throw Error('upstream');}
+   providerDiagnostic='provider-format';
    const result=await readJson(res,65536);
    const choice=result.choices?.[0];
    if(!choice||!(choice.finish_reason==='stop'||general&&choice.finish_reason==='length')||typeof choice.message?.content!=='string'||!choice.message.content.trim()||choice.message.content.length>14000||choice.message.tool_calls?.length)throw Error('bad response');
-   if(result.model!==c.model)throw Error('model mismatch');
+   if(result.model!==c.model){providerDiagnostic='provider-model';throw Error('model mismatch');}
    if(general)return json({mode:'general',status:'model-generated',displayAsVerified:false,candidate:c.id,answer:choice.message.content,truncated:choice.finish_reason==='length'},200,true);
    const draft=JSON.parse(choice.message.content);
    if(Array.isArray(draft?.claims)&&draft.claims.length===0)return local('abstention');
+   providerDiagnostic='provider-references';
    const verified=validateDraft(draft,prepared.sources);
    if(!verified.ok)throw Error('invalid citations');
    return json({mode:'draft',status:'unverified-draft',displayAsVerified:false,candidate:c.id,claims:draft.claims.map(v=>({text:v.text,citations:v.citations})),sources:prepared.sources.map(({id,title,url,status,limits,version})=>({id,title,url,status,limits,version})),audit:referenceAudit(draft,prepared.sources)},200,true);
   }catch{
    try{await quota.fetch('https://internal/trip',{method:'POST',body:JSON.stringify({id:c.id,...(providerCooldown?{providerCooldown}:{})})});}catch{}
-   return local('upstream-unavailable');
+   return local('upstream-unavailable',200,providerDiagnostic);
   }
- }catch{return local('unavailable');}
+ }catch{return local('unavailable',503,stage);}
 }
 export default {fetch: (req,env)=>handle(req,env)};

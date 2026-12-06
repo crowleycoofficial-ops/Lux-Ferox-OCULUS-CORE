@@ -58,3 +58,22 @@ test('general mode answers without corpus retrieval, preserving consent, quota a
  f.setUpstream({model:candidate.model,choices:[{finish_reason:'length',message:{content:'Partial text.'}}]});assert.equal((await run()).truncated,true);
  f.setUpstream({model:'other',choices:[{finish_reason:'stop',message:{content:'wrong model'}}]});assert.equal((await run()).reason,'upstream-unavailable');
 });
+
+test('general route classifies production-bound failures without revealing exceptions or calling Groq',async()=>{
+ const f=fixture(),body={question:'What is a triangle?',lang:'en',consent:true,candidate:candidate.id,turnstile:'fixture'};
+ const run=(headers={},env=f.env,fetcher=f.fetcher)=>handle(new Request('https://worker.example/v1/general',{method:'POST',headers:{Origin:ORIGIN,'Content-Type':'application/json',...headers},body:JSON.stringify(body)}),env,{fetcher,now}).then(async r=>({http:r.status,...await r.json()}));
+ const ip={'CF-Connecting-IP':'192.0.2.1'};
+ assert.deepEqual(await run(),{http:503,mode:'local',reason:'unavailable',diagnostic:'identity-missing'});assert.deepEqual(f.log,[]);
+ assert.deepEqual(await run(ip,f.env,async()=>{throw Error('PRIVATE CONTENT');}),{http:503,mode:'local',reason:'unavailable',diagnostic:'server-challenge'});assert.deepEqual(f.log,[]);
+ const env={...f.env,QUOTA:{idFromName:x=>x,get:()=>({fetch:async()=>{throw Error('PRIVATE CONTENT');}})}};
+ assert.deepEqual(await run(ip,env),{http:503,mode:'local',reason:'unavailable',diagnostic:'server-quota'});
+ assert.equal(f.log.length,1);assert.ok(f.log[0].includes('siteverify'));
+ f.log.length=0;
+ const malformed={...f.env,QUOTA:{idFromName:x=>x,get:()=>({fetch:async()=>Response.json({})})}};
+ assert.equal((await run(ip,malformed)).diagnostic,'quota-format');assert.equal(f.log.length,1);
+});
+test('provider HTTP rejection remains distinct from internal quota and challenge errors',async()=>{
+ const f=fixture(),data={question:'What is a triangle?',lang:'en',consent:true,candidate:candidate.id,turnstile:'fixture'};
+ const response=await handle(new Request('https://worker.example/v1/general',{method:'POST',headers:{Origin:ORIGIN,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify(data)}),f.env,{now,fetcher:async(url,init)=>url.includes('siteverify')?f.fetcher(url,init):new Response('PRIVATE CONTENT',{status:429})});
+ assert.deepEqual(await response.json(),{mode:'local',reason:'upstream-unavailable',diagnostic:'provider-http-429'});assert.equal(f.log.at(-1),'https://internal/trip');
+});
