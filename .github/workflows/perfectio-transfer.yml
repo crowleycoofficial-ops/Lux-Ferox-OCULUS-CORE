@@ -1,0 +1,110 @@
+name: PERFECTIO - transfert Cloudflare
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_transfer:
+        description: "Copier les 4 secrets vers mon Worker OCULUS (sans activer Groq)"
+        required: true
+        type: boolean
+        default: false
+permissions: {}
+concurrency:
+  group: oculus-cloudflare-secret-transfer
+  cancel-in-progress: false
+jobs:
+  transfer:
+    if: github.repository == 'crowleycoofficial-ops/Lux-Ferox-OCULUS-CORE' && github.ref == 'refs/heads/main' && github.actor == 'crowleycoofficial-ops' && github.triggering_actor == 'crowleycoofficial-ops' && github.run_attempt == 1 && inputs.confirm_transfer == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Transfer four existing secrets to the verified Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
+          CLIENT_HMAC: ${{ secrets.CLIENT_HMAC }}
+          NEXUS_POLICY: ${{ secrets.NEXUS_POLICY }}
+        shell: bash
+        run: |
+          python3 -I - <<'PY'
+          import json, os, re, sys, urllib.request, urllib.error, datetime, time
+
+          # No checkout, dependencies, artifacts, debug output or secret interpolation.
+          class Stop(Exception): pass
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs): return None
+          opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+          api = 'https://api.cloudflare.com/client/v4'
+          health_url = 'https://lux-ferox-oculus-core.crowleycoofficial.workers.dev/health'
+          names = ('GROQ_API_KEY', 'TURNSTILE_SECRET', 'CLIENT_HMAC', 'NEXUS_POLICY')
+          def read(url, label, method='GET', payload=None, authenticated=False):
+              headers = {'Accept':'application/json'}
+              if authenticated: headers['Authorization'] = 'Bearer ' + os.environ['CLOUDFLARE_API_TOKEN']
+              if payload is not None: headers['Content-Type'] = 'application/json'
+              req = urllib.request.Request(url, data=None if payload is None else json.dumps(payload).encode(), headers=headers, method=method)
+              try:
+                  with opener.open(req, timeout=12) as res:
+                      raw=res.read(262145)
+                      if len(raw)>262144: raise Stop(label+' oversized response')
+                      value=json.loads(raw)
+              except urllib.error.HTTPError as e:
+                  raise Stop(label+' HTTP '+str(e.code)) from None
+              except Stop: raise
+              except Exception: raise Stop(label+' network or JSON error') from None
+              if not isinstance(value,dict): raise Stop(label+' invalid response')
+              if authenticated and value.get('success') is not True: raise Stop(label+' refused')
+              return value
+          def cf(path,label,method='GET',payload=None):
+              return read(api+path,label,method,payload,True)
+          def health():
+              x=read(health_url,'Worker health')
+              if x.get('service')!='oculus-nexus' or x.get('version')!='0.6.0': raise Stop('Unexpected Worker/version')
+              if x.get('remoteConfigured') is not False: raise Stop('Worker must be inactive before transfer')
+              return x
+          def main():
+              missing=[n for n in ('CLOUDFLARE_API_TOKEN',)+names if not os.environ.get(n,'').strip()]
+              if missing: raise Stop('Missing GitHub secret names: '+', '.join(missing))
+              if not re.fullmatch(r'[0-9a-fA-F]{64}',os.environ['CLIENT_HMAC']): raise Stop('CLIENT_HMAC format invalid; expected 64 hex characters')
+              if not os.environ['GROQ_API_KEY'].startswith('gsk_'): raise Stop('GROQ_API_KEY format invalid')
+              try:
+                  policy=json.loads(os.environ['NEXUS_POLICY'])
+                  groq=policy['groq-gpt-oss']
+                  stamp=datetime.datetime.fromisoformat(groq['checkedAt'].replace('Z','+00:00'))
+                  age=(datetime.datetime.now(datetime.timezone.utc)-stamp).total_seconds()
+              except Exception: raise Stop('NEXUS_POLICY invalid JSON or missing Groq timestamp') from None
+              if not 0<=age<=86400: print('POLICY_STALE: transfer only; owner must renew before activation')
+              health()
+              data=cf('/accounts?per_page=50','Account discovery')
+              if data.get('result_info',{}).get('total_pages',1)>1: raise Stop('Account discovery ambiguous; account ID required')
+              matches=[]
+              for account in data.get('result',[]):
+                  ident=account.get('id','')
+                  if not re.fullmatch(r'[0-9a-f]{32}',ident): continue
+                  try:
+                      sub=cf('/accounts/'+ident+'/workers/subdomain','Subdomain verification')
+                  except Stop: continue
+                  if sub.get('result',{}).get('subdomain')=='crowleycoofficial': matches.append(ident)
+              if len(matches)!=1: raise Stop('Cannot identify the account owning crowleycoofficial.workers.dev; no secrets sent')
+              path='/accounts/'+matches[0]+'/workers/scripts/lux-ferox-oculus-core'
+              # Confirm the target exists, then patch only the four explicit bindings.
+              cf(path+'/secrets','Target Worker verification')
+              health()
+              body={'secrets':{n:{'name':n,'type':'secret_text','text':os.environ[n]} for n in names}}
+              cf(path+'/secrets-bulk','Secret transfer','PATCH',body)
+              current=cf(path+'/secrets','Secret names verification')
+              verified={s.get('name') for s in current.get('result',[]) if s.get('type')=='secret_text'}
+              if not set(names).issubset(verified): raise Stop('Secret names not all confirmed after transfer')
+              print('OCULUS_TRANSFER_PASS: 4 secret bindings confirmed; no values logged')
+              for i in range(3):
+                  x=health()
+                  if x.get('gatewayReady') is True:
+                      print('OCULUS_GATEWAY_READY: true; remoteConfigured: false')
+                      return
+                  if i<2: time.sleep(3)
+              raise Stop('Secrets confirmed but live gatewayReady false: check active deployment and QUOTA binding')
+          try: main()
+          except Stop as e:
+              print('OCULUS_TRANSFER_BLOCKED: '+str(e));sys.exit(1)
+          except Exception:
+              print('OCULUS_TRANSFER_BLOCKED: internal configuration error');sys.exit(1)
+          PY
