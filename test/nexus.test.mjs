@@ -101,6 +101,10 @@ test('Siteverify exposes only fixed diagnostics and never reserves quota on reje
  ];
  for(const [body,diagnostic] of cases)assert.deepEqual(await run(body),{http:403,mode:'local',reason:'challenge',diagnostic});
  assert.equal((await run({},500)).diagnostic,'turnstile-http-500');
+ assert.equal((await run({success:false,'error-codes':['invalid-input-secret']},400)).diagnostic,'turnstile-invalid-input-secret');
+ assert.equal((await run({success:false,'error-codes':['invalid-input-response']},400)).diagnostic,'turnstile-invalid-input-response');
+ assert.equal((await run({success:true,hostname:'crowleycoofficial-ops.github.io',action:'oculus'},400)).diagnostic,'turnstile-http-400');
+ assert.equal((await run({success:false,'error-codes':['PRIVATE TOKEN']},400)).diagnostic,'turnstile-http-400');
  assert.equal((await run({success:false,'error-codes':['invalid-input-secret']},200,{...f.env,TURNSTILE_SECRET:' mock\n'})).diagnostic,'turnstile-invalid-input-secret');
  assert.deepEqual(f.log,[]);
 });

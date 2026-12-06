@@ -63,12 +63,13 @@ async function verifyToken(token,env,fetcher){
  if(!secret)return {ok:false,code:'turnstile-missing-input-secret'};
  if(typeof token!=='string'||token.length<1||token.length>2048)return {ok:false,code:'turnstile-invalid-input-response'};
  const res=await fetcher('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(4000),headers:{'Content-Type':'application/json'},body:JSON.stringify({secret,response:token})});
- if(!res.ok)return {ok:false,code:'turnstile-http-'+res.status};
- const result=await readJson(res,8192);
- if(result?.success!==true){
+ // Non-2xx is always a denial, but its bounded JSON may explain why.
+ let result;
+ try{result=await readJson(res,8192);}catch(e){if(res.ok)throw e;return {ok:false,code:'turnstile-http-'+res.status};}
+ if(!res.ok||result?.success!==true){
   const codes=Array.isArray(result?.['error-codes'])?result['error-codes']:[];
   const known=codes.find(c=>typeof c==='string'&&siteverifyCodes.has(c));
-  return {ok:false,code:known?'turnstile-'+known:'turnstile-rejected'};
+  return {ok:false,code:known?'turnstile-'+known:!res.ok?'turnstile-http-'+res.status:'turnstile-rejected'};
  }
  if(result.hostname!=='crowleycoofficial-ops.github.io')return {ok:false,code:'turnstile-hostname-mismatch'};
  if(result.action!=='oculus')return {ok:false,code:'turnstile-action-mismatch'};
@@ -78,7 +79,7 @@ export function runtimeReady(env){return !!(env.QUOTA&&typeof env.QUOTA.idFromNa
 export async function handle(request,env,{fetcher=(...args)=>globalThis.fetch(...args),corpus=null,now=Date.now()}={}){
  const origin=request.headers.get('Origin')===ORIGIN;
  const path=new URL(request.url).pathname;
- if(path==='/health'&&request.method==='GET')return json({service:'oculus-nexus',version:'0.7.0',diagnosticRevision:3,modes:['documentary','general'],remoteConfigured:env.NEXUS_ENABLED==='true'&&env.WORKERS_FREE_CONFIRMED==='true',availability:'configuration-only',candidates:publicAvailability(env,CANDIDATES.filter(c=>!RETIRED.includes(c.id)),config,endpoint,now),gatewayReady:runtimeReady(env)},200,origin);
+ if(path==='/health'&&request.method==='GET')return json({service:'oculus-nexus',version:'0.7.0',diagnosticRevision:4,modes:['documentary','general'],remoteConfigured:env.NEXUS_ENABLED==='true'&&env.WORKERS_FREE_CONFIRMED==='true',availability:'configuration-only',candidates:publicAvailability(env,CANDIDATES.filter(c=>!RETIRED.includes(c.id)),config,endpoint,now),gatewayReady:runtimeReady(env)},200,origin);
  if(!origin)return json({mode:'local',reason:'origin'},403);
  const general=path==='/v1/general';
  if(path!=='/v1/draft'&&!general)return local('not-found',404);
