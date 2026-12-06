@@ -19,7 +19,7 @@ export function compactEvidence(sources){
 // If the cap cannot fit, abstain rather than silently dropping a source.
 export function fitPayload(candidate,prepared,state,build){
  const count=prepared.sources.length;
- const target=count<=1?512:count<=3?768:1024;
+ const target=prepared.mode==='general'?1024:count<=1?512:count<=3?768:1024;
  for(const cap of [...new Set([target,512,256])].filter(x=>x<=target)){
   const plain=build(candidate,prepared,state,{output:cap}), compact=build(candidate,prepared,state,{compact:true,output:cap});
   const p=messageBytes(compact.messages)<messageBytes(plain.messages)?compact:plain;

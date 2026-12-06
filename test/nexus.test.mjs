@@ -41,3 +41,20 @@ test('Durable Object internal serialized reservations',async()=>{let state,queue
 test('daily alarm purges expired pseudonyms but preserves current quota',async()=>{let state={day:Math.floor(Date.now()/DAY)-1},alarm;const storage={setAlarm:async(v)=>{alarm=v;},transaction:fn=>fn({get:async()=>state,delete:async()=>{state=undefined;},setAlarm:async(v)=>{alarm=v;}})};const q=new NexusQuota({storage});await q.alarm();assert.equal(state,undefined);state={day:Math.floor(Date.now()/DAY)};await q.alarm();assert.ok(state);assert.equal(alarm,(state.day+1)*DAY);});
 
 test('irrelevant valid hint cannot force an upstream call',async()=>{const f=fixture();assert.equal((await f.run({...base,question:'zxqv quuxxy nonexistent'})).reason,'insufficient-evidence');assert.deepEqual(f.log,[]);});
+
+test('general mode answers without corpus retrieval, preserving consent, quota and no tools',async()=>{
+ const f=fixture();let sent;
+ f.setUpstream({model:candidate.model,choices:[{finish_reason:'stop',message:{content:'A triangle has three sides.'}}]});
+ const general={question:'What is a triangle?',lang:'en',consent:true,candidate:candidate.id,turnstile:'fixture'};
+ const run=async(data=general,env=f.env,fetcher=f.fetcher)=>handle(new Request('https://worker.example/v1/general',{method:'POST',headers:{Origin:ORIGIN,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify(data)}),env,{fetcher,corpus:{},now}).then(r=>r.json());
+ const d=await run(general,f.env,async(url,init)=>{if(url.includes('api.groq.com'))sent=JSON.parse(init.body);return f.fetcher(url,init);});
+ assert.deepEqual(d,{mode:'general',status:'model-generated',displayAsVerified:false,candidate:candidate.id,answer:'A triangle has three sides.',truncated:false});
+ assert.deepEqual(f.log,['https://challenges.cloudflare.com/turnstile/v0/siteverify','https://internal/reserve','https://api.groq.com/openai/v1/chat/completions']);
+ assert.equal(sent.messages[1].content,general.question);assert.equal(sent.max_completion_tokens,1024);assert.equal(sent.model,candidate.model);assert.equal(sent.tools,undefined);assert.equal(sent.response_format,undefined);
+ f.log.length=0;assert.equal((await run({...general,consent:false})).reason,'consent-or-model');assert.equal((await run({...general,evidenceIds:['p1']})).reason,'invalid-request');assert.equal((await run({...general,candidate:'cf-llama'})).reason,'consent-or-model');assert.deepEqual(f.log,[]);
+ assert.equal((await run(general,{...f.env,NEXUS_ENABLED:'false'})).reason,'disabled');assert.deepEqual(f.log,[]);
+ assert.equal((await run(general,{...f.env,QUOTA:{idFromName:x=>x,get:()=>({fetch:async()=>Response.json({ok:false})})}})).reason,'quota');assert.equal(f.log.length,1);
+ f.log.length=0;assert.equal((await run(general,f.env,async()=>Response.json({success:false}))).reason,'challenge');assert.deepEqual(f.log,[]);
+ f.setUpstream({model:candidate.model,choices:[{finish_reason:'length',message:{content:'Partial text.'}}]});assert.equal((await run()).truncated,true);
+ f.setUpstream({model:'other',choices:[{finish_reason:'stop',message:{content:'wrong model'}}]});assert.equal((await run()).reason,'upstream-unavailable');
+});
