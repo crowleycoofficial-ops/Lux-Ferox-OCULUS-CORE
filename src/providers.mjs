@@ -17,9 +17,11 @@ export function eligible(candidate, state, now = Date.now()) {
   if (!known || known.provider !== candidate.provider || known.model !== candidate.model || known.totalB !== candidate.totalB) return false;
   if (candidate.provider === 'openrouter' && !candidate.model.endsWith(':free')) return false;
   const checked = Date.parse(state.checkedAt);
+  const days = state.validForDays === undefined ? 1 : state.validForDays;
+  if (!Number.isInteger(days) || days < 1 || days > (candidate.id === 'groq-gpt-oss' ? 30 : 1)) return false;
   return state.enabled === true && state.freeOnly === true && state.noPaidFallback === true &&
     state.billingVerified === true && state.publicUseApproved === true &&
-    Number.isFinite(checked) && checked <= now && now - checked <= 86400000;
+    Number.isFinite(checked) && checked <= now && now - checked <= days * 86400000;
 }
 export function dailyEstimate(id, input, output) {
   if (![input,output].every(x=>Number.isSafeInteger(x)&&x>0)) throw new TypeError('Positive token counts required');
