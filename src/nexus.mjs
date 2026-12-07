@@ -16,13 +16,23 @@ async function readJson(message,max){
  const bytes=new Uint8Array(n);let i=0;for(const c of chunks){bytes.set(c,i);i+=c.length;}
  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
 }
-export function config(env,c,now){
- if(env.NEXUS_ENABLED!=='true'||env.WORKERS_FREE_CONFIRMED!=='true')return null;
- let policy;try{policy=JSON.parse(env.NEXUS_POLICY||'{}');}catch{return null;}
- if(!policy||typeof policy!=='object'||Array.isArray(policy))return null;
+function policyAdmission(env,c,now){
+ if(env.NEXUS_ENABLED!=='true'||env.WORKERS_FREE_CONFIRMED!=='true')return {reason:'runtime-disabled'};
+ let policy;try{policy=JSON.parse(env.NEXUS_POLICY||'{}');}catch{return {reason:'policy-invalid'};}
+ if(!policy||typeof policy!=='object'||Array.isArray(policy))return {reason:'policy-invalid'};
  const s=Object.hasOwn(policy,c.id)?policy[c.id]:null;
- if(!eligible(c,s,now)||s.privacyApproved!==true||s.noPaymentMethod!==true)return null;
- return s;
+ if(!s||typeof s!=='object'||Array.isArray(s))return {reason:'policy-missing'};
+ const checked=Date.parse(s.checkedAt),days=s.validForDays===undefined?1:s.validForDays;
+ if(!Number.isFinite(checked)||checked>now||!Number.isInteger(days)||days<1||days>(c.id==='groq-gpt-oss'?30:1))return {reason:'policy-invalid'};
+ if(s.privacyApproved!==true||s.noPaymentMethod!==true||s.enabled!==true||s.freeOnly!==true||s.noPaidFallback!==true||s.billingVerified!==true||s.publicUseApproved!==true)return {reason:'policy-incomplete'};
+ if(now-checked>days*86400000)return {reason:'policy-expired'};
+ if(!eligible(c,s,now))return {reason:'policy-ineligible'};
+ return {state:s};
+}
+export function config(env,c,now){return policyAdmission(env,c,now).state||null;}
+function candidateDiagnostic(env,c,now){
+ const admission=policyAdmission(env,c,now);
+ return admission.reason||(!endpoint(c,env,admission.state)?'provider-unconfigured':'configured-unverified');
 }
 export function endpoint(c,env,state){
  if(RETIRED.includes(c.id))return null;
@@ -80,7 +90,7 @@ export async function handle(request,env,{fetcher=(...args)=>globalThis.fetch(..
  const origin=SITE_ORIGINS.includes(requestedOrigin)?requestedOrigin:null;
  const local=(reason,status=200,diagnostic)=>json({mode:'local',reason,...(diagnostic?{diagnostic}:{})},status,origin);
  const path=new URL(request.url).pathname;
- if(path==='/health'&&request.method==='GET')return json({service:'oculus-nexus',version:'0.7.0',diagnosticRevision:4,modes:['documentary','general'],remoteConfigured:env.NEXUS_ENABLED==='true'&&env.WORKERS_FREE_CONFIRMED==='true',availability:'configuration-only',candidates:publicAvailability(env,CANDIDATES.filter(c=>!RETIRED.includes(c.id)),config,endpoint,now),gatewayReady:runtimeReady(env)},200,origin);
+ if(path==='/health'&&request.method==='GET')return json({service:'oculus-nexus',version:'0.7.0',diagnosticRevision:5,modes:['documentary','general'],remoteConfigured:env.NEXUS_ENABLED==='true'&&env.WORKERS_FREE_CONFIRMED==='true',availability:'configuration-only',candidates:publicAvailability(env,CANDIDATES.filter(c=>!RETIRED.includes(c.id)),config,endpoint,now).map(v=>({...v,diagnostic:candidateDiagnostic(env,CANDIDATES.find(c=>c.id===v.id),now)})),gatewayReady:runtimeReady(env)},200,origin);
  if(!origin)return json({mode:'local',reason:'origin'},403);
  const general=path==='/v1/general';
  if(path!=='/v1/draft'&&!general)return local('not-found',404);
