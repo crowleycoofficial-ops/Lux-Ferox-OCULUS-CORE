@@ -1,14 +1,13 @@
 import {CANDIDATES,eligible,RETIRED} from './providers.mjs';
-import {prepare,validateDraft} from './contract.mjs';
+import {prepare,validateDraft,LEGACY_ORIGIN,SITE_ORIGINS} from './contract.mjs';
 import {NexusQuota} from './nexus-quota.mjs';
 import {corpusFor} from './nexus-corpus.mjs';
 import {retrieve,referenceAudit} from './sapientia.mjs';
 import {compactEvidence,fitPayload,publicAvailability,cooldown} from './efficiencia.mjs';
 export {NexusQuota};
-export const ORIGIN='https://crowleycoofficial-ops.github.io';
+export const ORIGIN=LEGACY_ORIGIN;
 const enc=new TextEncoder();
-const json=(data,status=200,origin=false)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Origin',...(origin?{'Access-Control-Allow-Origin':ORIGIN}:{})}});
-const local=(reason,status=200,diagnostic)=>json({mode:'local',reason,...(diagnostic?{diagnostic}:{})},status,true);
+const json=(data,status=200,origin=null)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Origin',...(origin?{'Access-Control-Allow-Origin':origin}:{})}});
 async function readJson(message,max){
  if(!message.body)throw Error('missing body');
  const reader=message.body.getReader(), chunks=[];let n=0;
@@ -58,7 +57,7 @@ async function clientKey(ip,secret,now){
 // Fixed public diagnostics only. Never return the raw token, secret, hostname,
 // action, error body or arbitrary error string from Siteverify.
 const siteverifyCodes=new Set(['missing-input-secret','invalid-input-secret','missing-input-response','invalid-input-response','bad-request','timeout-or-duplicate','internal-error']);
-async function verifyToken(token,env,fetcher){
+async function verifyToken(token,env,fetcher,hostname){
  const secret=typeof env.TURNSTILE_SECRET==='string'?env.TURNSTILE_SECRET.trim():'';
  if(!secret)return {ok:false,code:'turnstile-missing-input-secret'};
  if(typeof token!=='string'||token.length<1||token.length>2048)return {ok:false,code:'turnstile-invalid-input-response'};
@@ -71,19 +70,21 @@ async function verifyToken(token,env,fetcher){
   const known=codes.find(c=>typeof c==='string'&&siteverifyCodes.has(c));
   return {ok:false,code:known?'turnstile-'+known:!res.ok?'turnstile-http-'+res.status:'turnstile-rejected'};
  }
- if(result.hostname!=='crowleycoofficial-ops.github.io')return {ok:false,code:'turnstile-hostname-mismatch'};
+ if(result.hostname!==hostname)return {ok:false,code:'turnstile-hostname-mismatch'};
  if(result.action!=='oculus')return {ok:false,code:'turnstile-action-mismatch'};
  return {ok:true};
 }
 export function runtimeReady(env){return !!(env.QUOTA&&typeof env.QUOTA.idFromName==='function'&&typeof env.QUOTA.get==='function'&&typeof env.CLIENT_HMAC==='string'&&/^[a-f0-9]{64}$/i.test(env.CLIENT_HMAC)&&typeof env.TURNSTILE_SECRET==='string'&&env.TURNSTILE_SECRET.length>0);}
 export async function handle(request,env,{fetcher=(...args)=>globalThis.fetch(...args),corpus=null,now=Date.now()}={}){
- const origin=request.headers.get('Origin')===ORIGIN;
+ const requestedOrigin=request.headers.get('Origin');
+ const origin=SITE_ORIGINS.includes(requestedOrigin)?requestedOrigin:null;
+ const local=(reason,status=200,diagnostic)=>json({mode:'local',reason,...(diagnostic?{diagnostic}:{})},status,origin);
  const path=new URL(request.url).pathname;
  if(path==='/health'&&request.method==='GET')return json({service:'oculus-nexus',version:'0.7.0',diagnosticRevision:4,modes:['documentary','general'],remoteConfigured:env.NEXUS_ENABLED==='true'&&env.WORKERS_FREE_CONFIRMED==='true',availability:'configuration-only',candidates:publicAvailability(env,CANDIDATES.filter(c=>!RETIRED.includes(c.id)),config,endpoint,now),gatewayReady:runtimeReady(env)},200,origin);
  if(!origin)return json({mode:'local',reason:'origin'},403);
  const general=path==='/v1/general';
  if(path!=='/v1/draft'&&!general)return local('not-found',404);
- if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin','Cache-Control':'no-store'}});
+ if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin','Cache-Control':'no-store'}});
  if(request.method!=='POST')return local('method',405);
  if(env.NEXUS_ENABLED!=='true'||env.WORKERS_FREE_CONFIRMED!=='true')return local('disabled');
  let stage='server-request';
@@ -106,7 +107,7 @@ export async function handle(request,env,{fetcher=(...args)=>globalThis.fetch(..
    if(x.evidenceIds!==undefined&&(!Array.isArray(x.evidenceIds)||x.evidenceIds.length>6||new Set(x.evidenceIds).size!==x.evidenceIds.length||!x.evidenceIds.every(id=>typeof id==='string'&&Object.hasOwn(index,id))))return local('unknown-evidence');
    const ranked=retrieve(x.question,index,x.lang,{hints:x.evidenceIds??[]});
    if(!ranked.length)return local('insufficient-evidence');
-   prepared=prepare({question:x.question,lang:x.lang,consent:true,local:{state:'documentary'},evidence:ranked});
+   prepared=prepare({question:x.question,lang:x.lang,consent:true,local:{state:'documentary'},evidence:ranked,siteOrigin:origin});
    if(prepared.mode!=='candidate')return local(prepared.reason);
   }
   const fitted=fitPayload(c,prepared,state,general?generalPayload:payload);
@@ -117,7 +118,7 @@ export async function handle(request,env,{fetcher=(...args)=>globalThis.fetch(..
   if(!ip)return local('unavailable',503,'identity-missing');
   const client=await clientKey(ip,env.CLIENT_HMAC,now);
   stage='server-challenge';
-  const verification=await verifyToken(x.turnstile,env,fetcher);
+  const verification=await verifyToken(x.turnstile,env,fetcher,new URL(origin).hostname);
   if(!verification.ok)return local('challenge',403,verification.code);
   stage='server-quota';
   const quota=env.QUOTA.get(env.QUOTA.idFromName('global-v1'));
@@ -136,13 +137,13 @@ export async function handle(request,env,{fetcher=(...args)=>globalThis.fetch(..
    const choice=result.choices?.[0];
    if(!choice||!(choice.finish_reason==='stop'||general&&choice.finish_reason==='length')||typeof choice.message?.content!=='string'||!choice.message.content.trim()||choice.message.content.length>14000||choice.message.tool_calls?.length)throw Error('bad response');
    if(result.model!==c.model){providerDiagnostic='provider-model';throw Error('model mismatch');}
-   if(general)return json({mode:'general',status:'model-generated',displayAsVerified:false,candidate:c.id,answer:choice.message.content,truncated:choice.finish_reason==='length'},200,true);
+   if(general)return json({mode:'general',status:'model-generated',displayAsVerified:false,candidate:c.id,answer:choice.message.content,truncated:choice.finish_reason==='length'},200,origin);
    const draft=JSON.parse(choice.message.content);
    if(Array.isArray(draft?.claims)&&draft.claims.length===0)return local('abstention');
    providerDiagnostic='provider-references';
    const verified=validateDraft(draft,prepared.sources);
    if(!verified.ok)throw Error('invalid citations');
-   return json({mode:'draft',status:'unverified-draft',displayAsVerified:false,candidate:c.id,claims:draft.claims.map(v=>({text:v.text,citations:v.citations})),sources:prepared.sources.map(({id,title,url,status,limits,version})=>({id,title,url,status,limits,version})),audit:referenceAudit(draft,prepared.sources)},200,true);
+   return json({mode:'draft',status:'unverified-draft',displayAsVerified:false,candidate:c.id,claims:draft.claims.map(v=>({text:v.text,citations:v.citations})),sources:prepared.sources.map(({id,title,url,status,limits,version})=>({id,title,url,status,limits,version})),audit:referenceAudit(draft,prepared.sources)},200,origin);
   }catch{
    try{await quota.fetch('https://internal/trip',{method:'POST',body:JSON.stringify({id:c.id,...(providerCooldown?{providerCooldown}:{})})});}catch{}
    return local('upstream-unavailable',200,providerDiagnostic);
