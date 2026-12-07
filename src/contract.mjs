@@ -1,7 +1,7 @@
 // Internal pure contract, not an exposed HTTP handler. No network or secrets.
 export const LIMITS=Object.freeze({ question: 1200, evidence: 6, excerpt: 1500, totalEvidence: 4500 });
 export const LEGACY_ORIGIN='https://crowleycoofficial-ops.github.io';
-export const SITE_ORIGINS=Object.freeze([LEGACY_ORIGIN,'https://luxferox.eu']);
+export const SITE_ORIGINS=Object.freeze([LEGACY_ORIGIN,'https://luxferox.eu','https://www.luxferox.eu']);
 const localOnly=new Set(['greeting','thanks','farewell','repeat','unavailable','unknown']);
 const clean=(s,max)=>typeof s==='string'&&s.trim().length>0&&s.length<=max;
 export function prepare({question, lang, consent, local, evidence=[],siteOrigin=LEGACY_ORIGIN}={}) {
