@@ -141,7 +141,7 @@ export async function handle(request,env,{fetcher=(...args)=>globalThis.fetch(..
    return json(await readJson(r,4096));
   }catch{return json({error:'metrics-unavailable'},503);}
  }
- if(path==='/health'&&request.method==='GET')return json({service:'oculus-nexus',version:'0.7.0',contract:1,diagnosticRevision:5,modes:['documentary','general'],features:['ask-v1','history-v1'],remoteConfigured:env.NEXUS_ENABLED==='true'&&env.WORKERS_FREE_CONFIRMED==='true',availability:'configuration-only',policy:policyHealth(env,now),candidates:publicAvailability(env,CANDIDATES.filter(c=>!RETIRED.includes(c.id)),config,endpoint,now).map(v=>({...v,diagnostic:candidateDiagnostic(env,CANDIDATES.find(c=>c.id===v.id),now)})),gatewayReady:runtimeReady(env)},200,origin);
+ if(path==='/health'&&request.method==='GET')return json({service:'oculus-nexus',version:'0.7.0',contract:1,diagnosticRevision:5,routingRevision:2,modes:['documentary','general'],features:['ask-v1','history-v1'],remoteConfigured:env.NEXUS_ENABLED==='true'&&env.WORKERS_FREE_CONFIRMED==='true',availability:'configuration-only',policy:policyHealth(env,now),candidates:publicAvailability(env,CANDIDATES.filter(c=>!RETIRED.includes(c.id)),config,endpoint,now).map(v=>({...v,diagnostic:candidateDiagnostic(env,CANDIDATES.find(c=>c.id===v.id),now)})),gatewayReady:runtimeReady(env)},200,origin);
  if(!origin)return json({mode:'local',reason:'origin'},403);
  const auto=path==='/v1/ask';
  let general=path==='/v1/general';
