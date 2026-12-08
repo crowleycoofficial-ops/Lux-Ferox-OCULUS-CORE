@@ -162,7 +162,11 @@ export async function handle(request,env,{fetcher=(...args)=>globalThis.fetch(..
   let prepared;
   if(auto){
    const rq=retrievalQuestion(x.question,history);
-   const ranked=retrieve(rq,corpus??corpusFor(x.lang),x.lang);
+   const index=corpus??corpusFor(x.lang);
+   // An explicit unknown document ID is a strict miss, never a general-model fallback.
+   const ids=rq.toLowerCase().match(/\blf-not-\d{3}(?:-\d+)?\b/g)??[];
+   if(ids.some(id=>!Object.values(index).some(s=>s.public===true&&(s.id===id||s.id.startsWith(id+'-')))))return local('insufficient-evidence');
+   const ranked=retrieve(rq,index,x.lang);
    if(ranked.length){
     prepared=prepare({question:x.question,lang:x.lang,consent:true,local:{state:'documentary'},evidence:ranked,siteOrigin:origin});
     if(prepared.mode!=='candidate')return local(prepared.reason);
