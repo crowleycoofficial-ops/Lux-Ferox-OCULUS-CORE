@@ -8,14 +8,14 @@ export function reservation(id, messages, output=1024){
  const units=c.neuronsPerMillion?Math.ceil((input*c.neuronsPerMillion.input+output*c.neuronsPerMillion.output)/1e6):c.provider==='groq'?input+output:1;
  return {id,group:c.provider,units};
 }
-export const PENDING_MAX=64, PENDING_TTL=300000;
+export const PENDING_MAX=64, PENDING_TTL=300000, DENIED_CAP=1000;
 const count=(n,d=1)=>Math.min(Number.MAX_SAFE_INTEGER,(Number.isSafeInteger(n)&&n>=0?n:0)+d);
 function telemetry(s){return s.telemetry??(s.telemetry={denied:0,settled:0,knownTokens:0,refundedTokens:0,surchargeTokens:0});}
-function denied(s,g,reason){if(g==='groq'){const m=telemetry(s);m.denied=count(m.denied);}return {ok:false,state:s,reason};}
+function denied(s,g,reason){if(g==='groq'){const m=telemetry(s);m.denied=Math.min(DENIED_CAP,count(m.denied));}return {ok:false,state:s,reason};}
 export function quotaMetrics(previous,now){
  const day=Math.floor(now/DAY),s=previous?.day===day?previous:null,g=s?.groups?.groq,m=s?.telemetry;
  // No IP, pseudonym, question, answer, reservation ID, timestamps per visitor or secrets.
- return {dayUTC:new Date(day*DAY).toISOString().slice(0,10),admitted:g?.count??0,denied:m?.denied??0,settled:m?.settled??0,knownTokens:m?.knownTokens??0,refundedTokens:m?.refundedTokens??0,surchargeTokens:m?.surchargeTokens??0,accountedTokens:g?.units??0,limits:{requestsDay:150,tokensDay:150000,tokensMinute:7000}};
+ return {dayUTC:new Date(day*DAY).toISOString().slice(0,10),admitted:g?.count??0,denied:m?.denied??0,deniedCapped:(m?.denied??0)>=DENIED_CAP,settled:m?.settled??0,knownTokens:m?.knownTokens??0,refundedTokens:m?.refundedTokens??0,surchargeTokens:m?.surchargeTokens??0,accountedTokens:g?.units??0,limits:{requestsDay:150,tokensDay:150000,tokensMinute:7000}};
 }
 export function admit(previous,req,now){
  const day=Math.floor(now/DAY),minute=Math.floor(now/MIN);
@@ -104,7 +104,7 @@ export class NexusQuota {
   if(!c||c.provider!==data.group)return new Response(null,{status:400});
   const result=await this.ctx.storage.transaction(async tx=>{
    const s=await tx.get('quota');const next=admit(s,{...data,rid:crypto.randomUUID()},now);
-   if(next.ok||data.group==='groq'&&['quota','circuit-open'].includes(next.reason)){await tx.put('quota',next.state);await tx.setAlarm((next.state.day+1)*DAY);}
+   if(next.ok||data.group==='groq'&&['quota','circuit-open'].includes(next.reason)&&(s?.day!==next.state.day||(s?.telemetry?.denied??0)<DENIED_CAP)){await tx.put('quota',next.state);await tx.setAlarm((next.state.day+1)*DAY);}
    return {ok:next.ok,reason:next.reason,...(next.rid?{rid:next.rid}:{})};
   });
   return Response.json(result);
