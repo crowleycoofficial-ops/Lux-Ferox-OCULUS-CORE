@@ -30,7 +30,7 @@ test('V: history validation, no role injection or oversized context',()=>{
 });
 test('V: /health advertises capabilities without changing legacy modes',async()=>{
  const f=fixture(),h=await handle(new Request('https://worker.example/health'),f.env,{fetcher:f.fetcher,now}).then(r=>r.json());
- assert.deepEqual(h.modes,['documentary','general']);assert.deepEqual(h.features,['ask-v1','history-v1']);assert.equal(f.log.length,0);
+ assert.deepEqual(h.modes,['documentary','general']);assert.deepEqual(h.features,['ask-v1','history-v1']);assert.equal(h.routingRevision,2);assert.equal(f.log.length,0);
 });
 test('V: automatic general fallback with bounded context and one inference',async()=>{
  const f=fixture(),d=await f.run('/v1/ask',{history:prior});
