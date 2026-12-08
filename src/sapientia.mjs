@@ -64,3 +64,42 @@ export function referenceAudit(draft,sources){
  const byId=new Map(sources.map(s=>[s.id,s]));
  return {status:'reference-check-only',semanticVerification:false,claims:draft.claims.map((c,i)=>({index:i,allReferencesPresent:c.citations.every(id=>byId.has(id)),verbatim:c.citations.some(id=>byId.has(id)&&normalize(byId.get(id).excerpt).includes(normalize(c.text))),editorialLimitations:c.citations.filter(id=>byId.get(id)?.limits).map(id=>({id,limits:byId.get(id).limits}))}))};
 }
+
+// High precision evidence selection for automatic routing, separate from broad discovery.
+// Function words and question scaffolding are not evidence of topical relevance.
+const SCAFFOLD=new Set('explique expliquer expliquez explain difference entre between pourquoi why comment how laquelle lequel lesquels lesquelles which deux two trois three six peut peuvent can could etre being been moin moins more less fiable reliable comportant contenant including containing utilise utiliser uses use used precision precise precis question answer reponse donner donne tell show montre resume summarize resumer document source citation reference selon according raisonnement reasoning combien how many'.split(' '));
+const significant=q=>[...new Set(terms(q))].filter(t=>!SCAFFOLD.has(t)&&!(/^\d+$/.test(t)));
+export function focusedEvidence(question,index,lang,{strict=false,hints=[]}={}){
+ if(typeof question!=='string'||question.length>1200||!index||!['fr','en'].includes(lang))return [];
+ const ids=question.toLowerCase().match(/\blf-not-\d{3}(?:-\d+)?\b/g)??[];
+ if(ids.length){
+  const pool=Object.values(index).filter(s=>s.public===true);
+  if(ids.some(id=>!pool.some(s=>s.id===id||s.id.startsWith(id+'-'))))return [];
+  return retrieve(question,index,lang,{hints}).filter(s=>ids.some(id=>s.id===id||s.id.startsWith(id+'-')));
+ }
+ const raw=significant(question);
+ // Bilingual metrology vocabulary bridge: concrete measurement + decimals implies
+ // instrumental precision/uncertainty. It does not expand unrelated numeric queries.
+ const hasMeasure=raw.some(t=>/^(mesure|measurement|measured|measure|mesuree)$/.test(t));
+ const hasDecimal=raw.some(t=>/^(decimale|decimal|digit|chiffre)$/.test(t));
+ const bridge=hasMeasure&&hasDecimal;
+ const q=bridge?(lang==='fr'?'métrologie mesure décimales précision incertitude':'metrology measurement decimal precision uncertainty'):raw.join(' ');
+ if(!q)return [];
+ const query=new Set(significant(q)), ranked=retrieve(q,index,lang,{hints});
+ const scored=ranked.map(s=>{
+  const topic=significant(s.topic??s.title), body=significant(s.excerpt), title=significant(s.title);
+  const topicHits=topic.filter(t=>query.has(t)), bodyHits=body.filter(t=>query.has(t)), titleHits=title.filter(t=>query.has(t));
+  return {s,topicHits,bodyHits,titleHits};
+ });
+ // For automatic routing require the passage to match a real document topic,
+ // or at least three content words including its heading. Strict documentary
+ // requests may retrieve two content words but never scaffolding alone.
+ const strong=scored.filter(r=>r.topicHits.length>=2||
+  r.topicHits.length>=1&&r.bodyHits.length>=2||
+  r.titleHits.length>=1&&r.bodyHits.length>=3||
+  strict&&(r.bodyHits.length>=2||query.size===1&&r.bodyHits.length===1));
+ // A focused document outranks generic matches: preserve evidence diversity
+ // only when the best match does not establish a clear topical center.
+ const maxTopic=Math.max(0,...strong.map(r=>r.topicHits.length));
+ return strong.filter(r=>maxTopic>=2?r.topicHits.length>=maxTopic: true).map(r=>r.s);
+}
