@@ -32,9 +32,9 @@ jobs:
           set -euo pipefail
           sha="$(git rev-parse HEAD)"
           echo "Frontend main: $sha"
-          if test -f oculus-contract.test.cjs; then
+          if test -f oculus-contract.test.cjs && grep -q OCULUS_REQUIRE_ASK oculus-contract.test.cjs; then
             echo "bootstrap=false" >> "$GITHUB_OUTPUT"
-          elif test "$sha" = 153f4360802524a702ca6aabf23d75ff66a68f7d; then
+          elif test "$sha" = 153f4360802524a702ca6aabf23d75ff66a68f7d || { test -f oculus-contract.test.cjs && test "$(git hash-object oculus-contract.test.cjs)" = 7884b9c1a5b618ae85841f7c7a7001cce29d0587; }; then
             echo "bootstrap=true" >> "$GITHUB_OUTPUT"
           else
             echo "::error::Frontend consumer contract missing on an unrecognized revision"
@@ -44,13 +44,14 @@ jobs:
         if: steps.consumer.outputs.bootstrap == 'true'
         with:
           repository: crowleycoofficial-ops/crowleycoofficial-ops.github.io
-          ref: bc5b24f2a63790c9c7dcecbe92a04eaa794b0372
+          ref: ddadb763e04fc425a5fb0d7447820e5f25caeb74
           path: frontend
           persist-credentials: false
       - name: Validate backend against real frontend consumer (no provider network)
         working-directory: frontend
         env:
           OCULUS_REQUIRE_V1: '1'
+          OCULUS_REQUIRE_ASK: '1'
         run: |
           set -euo pipefail
           git rev-parse HEAD
