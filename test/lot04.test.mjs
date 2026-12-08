@@ -43,7 +43,7 @@ test('IV: aggregate actual tokens, refunds, surcharges, denials, no duplicate co
  s=settle(s,{rid:'0000000000000002',actual:2000},now+2);
  const denied=reserve(s,3,6000,now+2);assert.equal(denied.ok,false);
  const m=quotaMetrics(denied.state,now+2);
- assert.deepEqual(m,{dayUTC:'2026-12-08',admitted:2,denied:1,settled:2,knownTokens:2400,refundedTokens:600,surchargeTokens:1000,accountedTokens:2400,limits:{requestsDay:150,tokensDay:150000,tokensMinute:7000}});
+ assert.deepEqual(m,{dayUTC:'2026-12-08',admitted:2,denied:1,deniedCapped:false,settled:2,knownTokens:2400,refundedTokens:600,surchargeTokens:1000,accountedTokens:2400,limits:{requestsDay:150,tokensDay:150000,tokensMinute:7000}});
  assert.equal(quotaMetrics(s,now+DAY).admitted,0);assert.equal(quotaMetrics(s,now+DAY).knownTokens,0);
  assert.ok(!JSON.stringify(m).includes('0000000000000001'));
 });
@@ -67,4 +67,10 @@ test('IV: Durable Object exposes only aggregate metrics and never mutates storag
  const q=new NexusQuota({storage:{get:async k=>{assert.equal(k,'quota');return s}}});
  const r=await q.fetch(new Request('https://internal/metrics'));assert.equal(r.status,200);
  const m=await r.json();assert.equal(m.admitted,1);assert.equal(m.accountedTokens,1000);assert.equal(m.settled,0);assert.ok(!Object.hasOwn(m,'users'));assert.ok(!Object.hasOwn(m,'pending'));
+});
+
+test('IV: denied telemetry saturates and signals lower bound',()=>{
+ let s=reserve(null,1,7000).state;
+ for(let i=0;i<1002;i++){const a=reserve(s,2,1);assert.equal(a.ok,false);s=a.state;}
+ const m=quotaMetrics(s,now);assert.equal(m.denied,1000);assert.equal(m.deniedCapped,true);assert.equal(m.admitted,1);
 });
