@@ -57,3 +57,38 @@ test('V: invalid or legacy history rejected before external operations',async()=
 test('V: no automatic retry after quota denial',async()=>{
  const f=fixture({deny:true}),d=await f.run();assert.equal(d.reason,'quota');assert.equal(f.requests.length,0);assert.equal(f.costs.length,1);
 });
+
+test('Production visitor FR/EN: unrelated AI definitions route to general; history resolves follow-up without spurious retrieval',async()=>{
+ for(const [lang,question,follow] of [['fr','Explique la différence entre une intelligence artificielle extractive et une intelligence artificielle générative.','Laquelle des deux utilises-tu et pourquoi ?'],['en','Explain the difference between extractive artificial intelligence and generative artificial intelligence.','Which of the two do you use and why?']]){
+  const f=fixture(),a=await f.run('/v1/ask',{lang,question});
+  assert.equal(a.mode,'general',JSON.stringify(a));assert.equal(f.requests.length,1);
+  const history=[{question,answer:a.answer}];
+  const b=await f.run('/v1/ask',{lang,question:follow,history});
+  assert.equal(b.mode,'general',JSON.stringify(b));assert.equal(f.requests.length,2);
+  assert.deepEqual(JSON.parse(f.requests[1].messages[1].content).history,history);
+  assert.ok(f.requests[1].messages[0].content.includes('GPT-OSS-120B'));
+ }
+});
+test('Production visitor: measurement decimals and follow-up select actual metrology evidence',async()=>{
+ const question="Pourquoi une mesure comportant six décimales peut-elle être moins fiable qu'une mesure comportant deux décimales ?";
+ for(const path of ['/v1/ask','/v1/draft']){
+  const f=fixture(),a=await f.run(path,{lang:'fr',question});
+  assert.equal(a.mode,'draft',JSON.stringify(a));
+  assert.equal(a.sources[0].id,'lf-not-013-3');
+  assert.ok(a.sources.every(s=>s.id.startsWith('lf-not-013-')));
+ }
+ const f=fixture(),history=[{question,answer:'Une mesure nécessite un budget d’incertitude.'}];
+ const a=await f.run('/v1/ask',{lang:'fr',question:'Peux-tu préciser ?',history});
+ assert.equal(a.mode,'draft',JSON.stringify(a));assert.equal(a.sources[0].id,'lf-not-013-3');
+ assert.equal(f.requests.length,1);
+});
+test('Production visitor: missing explicit ID remains a zero-inference abstention and never general fallback',async()=>{
+ for(const path of ['/v1/ask','/v1/draft']){
+  const f=fixture(),a=await f.run(path,{lang:'fr',question:'Résume le document LF-NOT-999-999 et indique ses sources.'});
+  assert.equal(a.reason,'insufficient-evidence');assert.equal(f.requests.length,0);
+ }
+});
+test('Production visitor: bacterial doubling stays general',async()=>{
+ const f=fixture(),a=await f.run('/v1/ask',{lang:'fr',question:'Si une population de bactéries double toutes les 20 minutes, combien obtiendra-t-on après deux heures en partant de 100 bactéries ? Explique ton raisonnement.'});
+ assert.equal(a.mode,'general');assert.equal(f.requests.length,1);
+});
