@@ -97,7 +97,7 @@ export function focusedEvidence(question,index,lang,{strict=false,hints=[]}={}){
  const strong=scored.filter(r=>r.topicHits.length>=2||
   r.topicHits.length>=1&&r.bodyHits.length>=2||
   r.titleHits.length>=1&&r.bodyHits.length>=3||
-  strict&&r.bodyHits.length>=2);
+  strict&&(r.bodyHits.length>=2||query.size===1&&r.bodyHits.length===1));
  // A focused document outranks generic matches: preserve evidence diversity
  // only when the best match does not establish a clear topical center.
  const maxTopic=Math.max(0,...strong.map(r=>r.topicHits.length));
