@@ -1,0 +1,58 @@
+name: OCULUS cross-repository contract
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  consumer-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: backend
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: crowleycoofficial-ops/crowleycoofficial-ops.github.io
+          ref: main
+          path: frontend
+          persist-credentials: false
+      - name: Check whether consumer bootstrap is required
+        id: consumer
+        working-directory: frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse HEAD)"
+          echo "Frontend main: $sha"
+          if test -f oculus-contract.test.cjs; then
+            echo "bootstrap=false" >> "$GITHUB_OUTPUT"
+          elif test "$sha" = 153f4360802524a702ca6aabf23d75ff66a68f7d; then
+            echo "bootstrap=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Frontend consumer contract missing on an unrecognized revision"
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: steps.consumer.outputs.bootstrap == 'true'
+        with:
+          repository: crowleycoofficial-ops/crowleycoofficial-ops.github.io
+          ref: bc5b24f2a63790c9c7dcecbe92a04eaa794b0372
+          path: frontend
+          persist-credentials: false
+      - name: Validate backend against real frontend consumer (no provider network)
+        working-directory: frontend
+        env:
+          OCULUS_REQUIRE_V1: '1'
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          git -C "$GITHUB_WORKSPACE/backend" rev-parse HEAD
+          OCULUS_CORE_DIR="$GITHUB_WORKSPACE/backend" node --test oculus-contract.test.cjs
