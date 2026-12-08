@@ -58,8 +58,14 @@ export function generalPayload(c,prepared,state,{output=1024}={}){
   {role:'user',content:prepared.question}
  ]};
 }
+export function network(ip){
+ if(!ip.includes(':')||ip.includes('.'))return ip;
+ const [head,tail='']=ip.replace(/%.*$/,'').toLowerCase().split('::'),h=head?head.split(':'):[],t=tail?tail.split(':'):[];
+ return [...h,...Array(Math.max(0,8-h.length-t.length)).fill('0'),...t].slice(0,4).map(x=>x.padStart(4,'0')).join(':');
+}
 async function clientKey(ip,secret,now){
  if(!ip||typeof secret!=='string'||secret.length<32)throw Error('no client key');
+ ip=network(ip);
  const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  const bytes=await crypto.subtle.sign('HMAC',key,enc.encode(Math.floor(now/86400000)+':'+ip));
  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
@@ -136,6 +142,7 @@ export async function handle(request,env,{fetcher=(...args)=>globalThis.fetch(..
   if(!reserved.ok)return local('unavailable',503,'quota-http');
   const admission=await reserved.json();
   if(!admission||typeof admission.ok!=='boolean')return local('unavailable',503,'quota-format');
+  const rid=typeof admission.rid==='string'?admission.rid:null;
   if(!admission.ok)return local(admission.reason==='circuit-open'?'upstream-unavailable':'quota',200,admission.reason==='circuit-open'?'provider-cooldown':undefined);
   // No refund after uncertain usage; no retries or silent provider changes.
   let providerCooldown=null,providerDiagnostic='provider-network';
@@ -144,9 +151,14 @@ export async function handle(request,env,{fetcher=(...args)=>globalThis.fetch(..
    if(!res.ok){providerDiagnostic='provider-http-'+res.status;providerCooldown=cooldown(res.status,res.headers.get('Retry-After'));throw Error('upstream');}
    providerDiagnostic='provider-format';
    const result=await readJson(res,65536);
+   if(result.model!==c.model){providerDiagnostic='provider-model';throw Error('model mismatch');}
+   const actual=result.usage?.total_tokens;
+   if(c.provider==='groq'&&rid&&Number.isSafeInteger(actual)&&actual>0){
+    try{const settlement=await quota.fetch('https://internal/settle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rid,actual})});if(!settlement.ok)throw Error('settlement');}
+    catch{return local('unavailable',503,'quota-settlement');}
+   }
    const choice=result.choices?.[0];
    if(!choice||!(choice.finish_reason==='stop'||general&&choice.finish_reason==='length')||typeof choice.message?.content!=='string'||!choice.message.content.trim()||choice.message.content.length>14000||choice.message.tool_calls?.length)throw Error('bad response');
-   if(result.model!==c.model){providerDiagnostic='provider-model';throw Error('model mismatch');}
    if(general)return json({mode:'general',status:'model-generated',displayAsVerified:false,candidate:c.id,answer:choice.message.content,truncated:choice.finish_reason==='length'},200,origin);
    const draft=JSON.parse(choice.message.content);
    if(Array.isArray(draft?.claims)&&draft.claims.length===0)return local('abstention');
@@ -155,7 +167,11 @@ export async function handle(request,env,{fetcher=(...args)=>globalThis.fetch(..
    if(!verified.ok)throw Error('invalid citations');
    return json({mode:'draft',status:'unverified-draft',displayAsVerified:false,candidate:c.id,claims:draft.claims.map(v=>({text:v.text,citations:v.citations})),sources:prepared.sources.map(({id,title,url,status,limits,version})=>({id,title,url,status,limits,version})),audit:referenceAudit(draft,prepared.sources)},200,origin);
   }catch{
-   try{await quota.fetch('https://internal/trip',{method:'POST',body:JSON.stringify({id:c.id,...(providerCooldown?{providerCooldown}:{})})});}catch{}
+   // Seules les pannes de transport/fournisseur ouvrent le coupe-circuit ; un JSON invalide,
+   // une citation inventée ou une troncature (échecs de contenu) n'affectent pas les autres visiteurs.
+   if(/^provider-(network|model|http-\d{3})$/.test(providerDiagnostic)){
+    try{await quota.fetch('https://internal/trip',{method:'POST',body:JSON.stringify({id:c.id,...(providerCooldown?{providerCooldown}:{})})});}catch{}
+   }
    return local('upstream-unavailable',200,providerDiagnostic);
   }
  }catch{return local('unavailable',503,stage);}
