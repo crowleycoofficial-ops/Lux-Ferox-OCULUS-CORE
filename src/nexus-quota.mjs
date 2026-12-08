@@ -8,6 +8,7 @@ export function reservation(id, messages, output=1024){
  const units=c.neuronsPerMillion?Math.ceil((input*c.neuronsPerMillion.input+output*c.neuronsPerMillion.output)/1e6):c.provider==='groq'?input+output:1;
  return {id,group:c.provider,units};
 }
+export const PENDING_MAX=64, PENDING_TTL=300000;
 export function admit(previous,req,now){
  const day=Math.floor(now/DAY),minute=Math.floor(now/MIN);
  const s=previous?.day===day?structuredClone(previous):{day,total:0,users:{},groups:{},breakers:Object.fromEntries(Object.entries(previous?.breakers??{}).filter(([k,v])=>k.startsWith('provider:')&&Number.isFinite(v)&&v>now))};
@@ -21,7 +22,34 @@ export function admit(previous,req,now){
  if(s.total>=150||u.day>=10||u.minuteCount>=3||p.units+req.units>limits[0]||p.minuteUnits+req.units>limits[1]||p.count>=limits[2]||p.minuteCount>=limits[3])return {ok:false,state:s,reason:'quota'};
  s.total++;u.day++;u.minuteCount++;p.units+=req.units;p.count++;p.minuteUnits+=req.units;p.minuteCount++;
  s.users[req.client]=u;s.groups[g]=p;
- return {ok:true,state:s};
+ // Réservation identifiée, bornée en nombre et en durée : permet un règlement idempotent.
+ // Sans rid (appelant ancien) ou table pleine : aucun règlement possible, la réservation complète est conservée.
+ const pending=Object.fromEntries(Object.entries(s.pending??{}).filter(([,v])=>v.exp>now));
+ let rid;
+ if(typeof req.rid==='string'&&/^[a-f0-9-]{16,64}$/.test(req.rid)&&!pending[req.rid]&&Object.keys(pending).length<PENDING_MAX){rid=req.rid;pending[rid]={g,units:req.units,minute,exp:now+PENDING_TTL};}
+ s.pending=pending;
+ return {ok:true,state:s,rid};
+}
+// Groq only: a reservation is settled once, in token units. Unknown usage keeps the reservation.
+// A late refund never credits the current minute; a late surcharge is conservatively charged to it.
+// Expired or previous-day reservations cannot be settled. Other providers use different units.
+export function settle(previous,req,now){
+ const day=Math.floor(now/DAY),minute=Math.floor(now/MIN);
+ if(!previous||previous.day!==day||typeof req?.rid!=='string')return previous;
+ const r=previous.pending?.[req.rid];
+ if(!r)return previous;
+ const s=structuredClone(previous);delete s.pending[req.rid];
+ const g=s.groups?.[r.g];
+ if(r.exp<=now||!g||r.g!=='groq'||!Number.isSafeInteger(req.actual)||req.actual<1)return s;
+ const delta=req.actual-r.units;
+ const adjust=(value,change)=>Math.min(Number.MAX_SAFE_INTEGER,Math.max(0,value+change));
+ g.units=adjust(g.units,delta);
+ if(g.minute===r.minute&&r.minute===minute)g.minuteUnits=adjust(g.minuteUnits,delta);
+ else if(delta>0){
+  if(g.minute!==minute){g.minute=minute;g.minuteUnits=0;g.minuteCount=0;}
+  g.minuteUnits=adjust(g.minuteUnits,delta);
+ }
+ return s;
 }
 export function trip(previous,id,now,providerCooldown=null){
  const day=Math.floor(now/DAY);
@@ -46,19 +74,23 @@ export class NexusQuota {
  }
  async fetch(request){
   const u=new URL(request.url);
-  if(request.method!=='POST'||!['/reserve','/trip'].includes(u.pathname))return new Response(null,{status:404});
+  if(request.method!=='POST'||!['/reserve','/trip','/settle'].includes(u.pathname))return new Response(null,{status:404});
   const data=await request.json(),now=Date.now();
   if(u.pathname==='/trip'){
    if(!CANDIDATES.some(c=>c.id===data.id))return new Response(null,{status:400});
    await this.ctx.storage.transaction(async tx=>{const s=await tx.get('quota');const next=trip(s,data.id,now,data.providerCooldown);await tx.put('quota',next);await tx.setAlarm((next.day+1)*DAY);});
    return Response.json({ok:true});
   }
+  if(u.pathname==='/settle'){
+   await this.ctx.storage.transaction(async tx=>{const s=await tx.get('quota');const next=settle(s,data,now);if(next&&next!==s)await tx.put('quota',next);});
+   return Response.json({ok:true});
+  }
   const c=CANDIDATES.find(x=>x.id===data.id);
   if(!c||c.provider!==data.group)return new Response(null,{status:400});
   const result=await this.ctx.storage.transaction(async tx=>{
-   const s=await tx.get('quota');const next=admit(s,data,now);
+   const s=await tx.get('quota');const next=admit(s,{...data,rid:crypto.randomUUID()},now);
    if(next.ok){await tx.put('quota',next.state);await tx.setAlarm((next.state.day+1)*DAY);}
-   return {ok:next.ok,reason:next.reason};
+   return {ok:next.ok,reason:next.reason,...(next.rid?{rid:next.rid}:{})};
   });
   return Response.json(result);
  }
