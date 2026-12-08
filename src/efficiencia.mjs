@@ -33,5 +33,5 @@ export function publicAvailability(env,candidates,config,endpoint,now){
 export function cooldown(status,header){
  if(status!==429&&status!==401&&status!==403)return null;
  const n=typeof header==='string'&&/^\d{1,8}$/.test(header)?Number(header):0;
- return status===429?Math.min(86400000,Math.max(120000,n*1000)):86400000;
+ return status===429?Math.min(86400000,Math.max(120000,n*1000)):900000;
 }
