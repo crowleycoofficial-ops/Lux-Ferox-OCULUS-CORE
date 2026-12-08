@@ -16,7 +16,10 @@ async function readJson(message,max){
  const bytes=new Uint8Array(n);let i=0;for(const c of chunks){bytes.set(c,i);i+=c.length;}
  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
 }
+// The only production inference route. Catalogue entries remain available for offline benchmarks.
+const liveCandidate=c=>c?.id==='groq-gpt-oss'&&c.provider==='groq'&&c.model==='openai/gpt-oss-120b';
 function policyAdmission(env,c,now){
+ if(!liveCandidate(c))return {reason:'provider-disabled'};
  if(env.NEXUS_ENABLED!=='true'||env.WORKERS_FREE_CONFIRMED!=='true')return {reason:'runtime-disabled'};
  let policy;try{policy=JSON.parse(env.NEXUS_POLICY||'{}');}catch{return {reason:'policy-invalid'};}
  if(!policy||typeof policy!=='object'||Array.isArray(policy))return {reason:'policy-invalid'};
@@ -25,20 +28,23 @@ function policyAdmission(env,c,now){
  const checked=Date.parse(s.checkedAt),days=s.validForDays===undefined?1:s.validForDays;
  if(!Number.isFinite(checked)||checked>now||!Number.isInteger(days)||days<1||days>(c.id==='groq-gpt-oss'?30:1))return {reason:'policy-invalid'};
  if(s.privacyApproved!==true||s.noPaymentMethod!==true||s.enabled!==true||s.freeOnly!==true||s.noPaidFallback!==true||s.billingVerified!==true||s.publicUseApproved!==true)return {reason:'policy-incomplete'};
- if(now-checked>days*86400000)return {reason:'policy-expired'};
- if(!eligible(c,s,now))return {reason:'policy-ineligible'};
- return {state:s};
+ const expires=checked+days*86400000;
+ const review={checkedAt:new Date(checked).toISOString(),expiresAt:new Date(expires).toISOString(),daysRemaining:Math.max(0,Math.floor((expires-now)/86400000)),reviewDue:expires-now<=7*86400000,stale:now>expires};
+ if(review.stale)return {reason:'policy-expired',review};
+ if(!eligible(c,s,now))return {reason:'policy-ineligible',review};
+ return {state:s,review};
 }
 export function config(env,c,now){return policyAdmission(env,c,now).state||null;}
+export function policyHealth(env,now){
+ const admission=policyAdmission(env,CANDIDATES.find(liveCandidate),now);
+ return {status:admission.reason||'attested',...(admission.review||{checkedAt:null,expiresAt:null,daysRemaining:null,reviewDue:true,stale:null})};
+}
 function candidateDiagnostic(env,c,now){
  const admission=policyAdmission(env,c,now);
  return admission.reason||(!endpoint(c,env,admission.state)?'provider-unconfigured':'configured-unverified');
 }
 export function endpoint(c,env,state){
- if(RETIRED.includes(c.id))return null;
- if(c.provider==='groq'&&env.GROQ_API_KEY)return {url:'https://api.groq.com/openai/v1/chat/completions',key:env.GROQ_API_KEY};
- if(c.provider==='cloudflare'&&/^[a-f0-9]{32}$/.test(env.CF_ACCOUNT_ID||'')&&env.CF_AI_TOKEN)return {url:'https://api.cloudflare.com/client/v4/accounts/'+env.CF_ACCOUNT_ID+'/ai/v1/chat/completions',key:env.CF_AI_TOKEN};
- if(c.provider==='openrouter'&&c.model.endsWith(':free')&&env.OPENROUTER_API_KEY&&Array.isArray(state.only)&&state.only.length===1&&typeof state.only[0]==='string'&&state.only[0].length>0)return {url:'https://openrouter.ai/api/v1/chat/completions',key:env.OPENROUTER_API_KEY};
+ if(liveCandidate(c)&&typeof env.GROQ_API_KEY==='string'&&env.GROQ_API_KEY)return {url:'https://api.groq.com/openai/v1/chat/completions',key:env.GROQ_API_KEY};
  return null;
 }
 export function payload(c,prepared,state,{compact=false,output=1024}={}){
@@ -91,12 +97,29 @@ async function verifyToken(token,env,fetcher,hostname){
  return {ok:true};
 }
 export function runtimeReady(env){return !!(env.QUOTA&&typeof env.QUOTA.idFromName==='function'&&typeof env.QUOTA.get==='function'&&typeof env.CLIENT_HMAC==='string'&&/^[a-f0-9]{64}$/i.test(env.CLIENT_HMAC)&&typeof env.TURNSTILE_SECRET==='string'&&env.TURNSTILE_SECRET.length>0);}
+// A separate optional read-only credential; never reuse an inference or HMAC secret.
+function metricsAuthorized(request,env){
+ const secret=env.OCULUS_METRICS_TOKEN,auth=request.headers.get('Authorization')||'';
+ if(typeof secret!=='string'||!(/^[a-f0-9]{64}$/i).test(secret)||!auth.startsWith('Bearer '))return false;
+ const supplied=auth.slice(7);if(supplied.length!==secret.length)return false;
+ let diff=0;for(let i=0;i<secret.length;i++)diff|=secret.charCodeAt(i)^supplied.charCodeAt(i);
+ return diff===0;
+}
 export async function handle(request,env,{fetcher=(...args)=>globalThis.fetch(...args),corpus=null,now=Date.now()}={}){
  const requestedOrigin=request.headers.get('Origin');
  const origin=SITE_ORIGINS.includes(requestedOrigin)?requestedOrigin:null;
  const local=(reason,status=200,diagnostic)=>json({mode:'local',reason,...(diagnostic?{diagnostic}:{})},status,origin);
  const path=new URL(request.url).pathname;
- if(path==='/health'&&request.method==='GET')return json({service:'oculus-nexus',version:'0.7.0',contract:1,diagnosticRevision:5,modes:['documentary','general'],remoteConfigured:env.NEXUS_ENABLED==='true'&&env.WORKERS_FREE_CONFIRMED==='true',availability:'configuration-only',candidates:publicAvailability(env,CANDIDATES.filter(c=>!RETIRED.includes(c.id)),config,endpoint,now).map(v=>({...v,diagnostic:candidateDiagnostic(env,CANDIDATES.find(c=>c.id===v.id),now)})),gatewayReady:runtimeReady(env)},200,origin);
+ if(path==='/metrics'){
+  if(request.method!=='GET'||!metricsAuthorized(request,env))return json({error:'not-found'},404);
+  try{
+   const quota=env.QUOTA.get(env.QUOTA.idFromName('global-v1'));
+   const r=await quota.fetch('https://internal/metrics',{method:'GET'});
+   if(!r.ok)throw Error('metrics');
+   return json(await readJson(r,4096));
+  }catch{return json({error:'metrics-unavailable'},503);}
+ }
+ if(path==='/health'&&request.method==='GET')return json({service:'oculus-nexus',version:'0.7.0',contract:1,diagnosticRevision:5,modes:['documentary','general'],remoteConfigured:env.NEXUS_ENABLED==='true'&&env.WORKERS_FREE_CONFIRMED==='true',availability:'configuration-only',policy:policyHealth(env,now),candidates:publicAvailability(env,CANDIDATES.filter(c=>!RETIRED.includes(c.id)),config,endpoint,now).map(v=>({...v,diagnostic:candidateDiagnostic(env,CANDIDATES.find(c=>c.id===v.id),now)})),gatewayReady:runtimeReady(env)},200,origin);
  if(!origin)return json({mode:'local',reason:'origin'},403);
  const general=path==='/v1/general';
  if(path!=='/v1/draft'&&!general)return local('not-found',404);
