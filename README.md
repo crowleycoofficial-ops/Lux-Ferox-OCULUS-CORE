@@ -9,3 +9,11 @@ Original release: [Occulus](https://github.com/crowleycoofficial-ops/Lux-Ferox-O
 All providers disabled by default; no paid services or browser secrets. Existing documentary dispatch remains the fallback. Model outputs are unverified drafts, not proof.
 
 Version 0.7.0 adds explicit general inference (`/v1/general`) alongside evidence-bound `/v1/draft`; both retain shared free-only admission and the same provider limits. See `docs/PERFECTIO.md`.
+
+## Portail officiel / Official portal
+
+- [Lux Ferox (FR)](https://www.luxferox.eu/fr/)
+- [Lux Ferox (EN)](https://www.luxferox.eu/en/)
+- [Présentation des projets technologiques / Technology projects](https://www.luxferox.eu/en/technology/)
+
+Le dépôt conserve les références techniques et les tests du composant ; le portail présente les ressources publiques. The repository retains component-level technical references and tests; the portal presents public resources.
